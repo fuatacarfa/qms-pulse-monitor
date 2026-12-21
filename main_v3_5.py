@@ -33,6 +33,8 @@ auth_lock = threading.Lock()
 AUTH_MAX_FAILURES = 5
 AUTH_LOCK_SECONDS = 300
 AUTH_MAX_TRACKED_IPS = 4096
+MAX_MONITORED_ENDPOINTS = 10
+MAX_EXPORT_RECORDS_PER_TABLE = 10000
 
 
 def utc_now():
@@ -543,6 +545,14 @@ def add_endpoint(data: dict, credentials: HTTPBasicCredentials = Depends(require
 
     try:
         with connect_db() as db:
+            endpoint_count = db.execute(
+                "SELECT COUNT(*) FROM endpoints WHERE active=1"
+            ).fetchone()[0]
+            if endpoint_count >= MAX_MONITORED_ENDPOINTS:
+                raise HTTPException(
+                    400,
+                    f"A maximum of {MAX_MONITORED_ENDPOINTS} active RPC endpoints is allowed",
+                )
             if os.getenv("DATABASE_URL"):
                 cursor = db.execute(
                     "INSERT INTO endpoints (name, url) VALUES (?, ?) RETURNING id",
@@ -1055,24 +1065,24 @@ def export_csv():
                    m.online, m.latency_ms, m.block_height, m.chain_id, m.error
             FROM measurements m
             LEFT JOIN endpoints e ON e.id=m.endpoint_id
-            ORDER BY m.id
+            ORDER BY m.id DESC LIMIT 10000
         """).fetchall()
         observations = db.execute("""
             SELECT b.endpoint_id, e.name AS endpoint_name, b.block_height,
                    b.block_timestamp, b.observed_at
             FROM block_observations b
             LEFT JOIN endpoints e ON e.id=b.endpoint_id
-            ORDER BY b.id
+            ORDER BY b.id DESC LIMIT 10000
         """).fetchall()
         finality_rows = db.execute("""SELECT f.*, e.name AS endpoint_name
             FROM finality_observations f LEFT JOIN endpoints e ON e.id=f.endpoint_id
-            ORDER BY f.id""").fetchall()
+            ORDER BY f.id DESC LIMIT 10000""").fetchall()
         intervals = db.execute("""
             SELECT bt.endpoint_id, e.name AS endpoint_name, bt.from_block,
                    bt.to_block, bt.interval_seconds, bt.measured_at
             FROM block_times bt
             LEFT JOIN endpoints e ON e.id=bt.endpoint_id
-            ORDER BY bt.id
+            ORDER BY bt.id DESC LIMIT 10000
         """).fetchall()
 
     for row in measurements:
