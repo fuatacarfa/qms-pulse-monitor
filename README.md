@@ -108,6 +108,7 @@ Without `DATABASE_URL`, local development uses the `qms_pulse_v3.db` SQLite file
 - Monitoring status and persisted measurements are exposed separately so that process status is not confused with historical availability.
 - HTTP Basic Authentication is intended to protect state-changing controls and must only be used over HTTPS outside localhost. Failed logins are temporarily throttled after five consecutive failures, with a five-minute lockout; tracking state is bounded in memory. Outbound RPC requests use HTTPS, enforce a request timeout, and do not follow redirects.
 - The API applies baseline browser response headers, including `X-Content-Type-Options`, `X-Frame-Options`, and a restrictive `Referrer-Policy`.
+- GitHub Actions runs `pip-audit` on pushes, pull requests, and weekly; Dependabot checks Python packages and GitHub Actions weekly.
 - Public error text and CSV exports redact URL- and credential-like values. CSV cells are escaped against spreadsheet-formula injection.
 - Never commit real credentials, `.env` files, API keys, local database files, personal data, or backups.
 
