@@ -348,9 +348,33 @@ def monitor_loop():
         stop_event.wait(10)
 
 
+def start_monitoring_worker():
+    """Start the single in-process monitor worker if it is not already running."""
+    global worker, monitor_started_at, last_cycle_at, last_error, consecutive_failures
+
+    with worker_lock:
+        if worker and worker.is_alive():
+            return False
+
+        stop_event.clear()
+        with runtime_lock:
+            monitor_started_at = utc_now()
+            last_cycle_at = None
+            last_error = None
+            consecutive_failures = 0
+        worker = threading.Thread(target=monitor_loop, daemon=True, name="qms-pulse-monitor")
+        worker.start()
+        return True
+
+
 @asynccontextmanager
 async def lifespan(app):
     init_db()
+    autostart = os.getenv("QMS_AUTOSTART_MONITORING", "false").strip().lower()
+    if autostart in {"1", "true", "yes", "on"}:
+        started = start_monitoring_worker()
+        if started:
+            print("QMS Pulse monitoring worker auto-started.")
     yield
     stop_event.set()
 
@@ -468,25 +492,11 @@ def delete_endpoint(endpoint_id: int, credentials: HTTPBasicCredentials = Depend
 
 @app.post("/api/benchmark/start")
 def start_benchmark(credentials: HTTPBasicCredentials = Depends(require_admin)):
-    global worker, monitor_started_at, last_cycle_at, last_error, consecutive_failures
-
-    with worker_lock:
-        if worker and worker.is_alive():
-            return {"running": True, "message": "Already running"}
-
-        stop_event.clear()
-        with runtime_lock:
-            monitor_started_at = utc_now()
-            last_cycle_at = None
-            last_error = None
-            consecutive_failures = 0
-        worker = threading.Thread(
-            target=monitor_loop,
-            daemon=True
-        )
-        worker.start()
-
-    return {"running": True, "message": "Benchmark started"}
+    started = start_monitoring_worker()
+    return {
+        "running": True,
+        "message": "Benchmark started" if started else "Already running"
+    }
 
 
 @app.post("/api/benchmark/stop")
