@@ -1144,7 +1144,7 @@ def dashboard():
 (()=>{try{const saved=localStorage.getItem('qms-pulse-theme');const theme=saved||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
 <style>
-:root{--bg:#e8e8e3;--surface:#f3f2ed;--ink:#292a27;--muted:#73736d;--line:#d8d8d0;--soft:#e3e3dc;--good:#28734f;--bad:#a83227}
+:root{--bg:#e8e8e3;--surface:#f3f2ed;--ink:#292a27;--muted:#73736d;--line:#d8d8d0;--soft:#e3e3dc;--good:#28734f;--bad:#a83227;--chart-grid:#c9d4cb;--chart-axis:#46564b;--chart-series:#216b43}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
 main{max-width:1180px;margin:auto;padding:34px 28px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:24px}
 .logo{font-size:27px;font-weight:800;letter-spacing:1.5px}.logo span{font-weight:400}.muted{color:var(--muted);font-size:13px;margin-top:7px}
@@ -1186,13 +1186,13 @@ body{background:var(--bg)}
 .brand-title{font-size:32px;line-height:1;font-weight:850;letter-spacing:1.1px;color:var(--ink)}
 .brand-title span{font-weight:450;letter-spacing:2px}
 .brand-subtitle{font-size:12px;line-height:1.4;color:var(--muted);margin-top:8px;letter-spacing:.1px}
-.header-right{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.header-right{display:flex;align-items:center;gap:16px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}.header-right .actions{gap:10px;flex:0 0 auto}.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:116px;min-height:38px;padding:9px 13px;white-space:nowrap;flex:0 0 auto;line-height:1}.theme-toggle-icon{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;flex:0 0 17px}.theme-toggle-icon svg{display:block;width:16px;height:16px}
 .environment-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:7px;padding:9px 11px;background:rgba(243,242,237,.72);font-size:10px;font-weight:800;letter-spacing:1.1px;color:#5f625c;white-space:nowrap}
 .environment-dot{width:7px;height:7px;border-radius:50%;background:#9fc2b5;box-shadow:0 0 0 3px rgba(159,194,181,.18)}
 .status-pill{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:10px;font-weight:750;letter-spacing:.8px;padding:9px 12px}
 .status-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(40,115,79,.12)}
 .status-pill.is-error:before{background:var(--bad);box-shadow:0 0 0 3px rgba(168,50,39,.12)}
-@media(max-width:760px){header.masthead{align-items:flex-start;flex-direction:column;gap:16px;padding-bottom:20px}.header-right{width:100%;justify-content:space-between;flex-wrap:wrap}.brand-title{font-size:29px}}
+@media(max-width:760px){header.masthead{align-items:flex-start;flex-direction:column;gap:16px;padding-bottom:20px}.header-right{width:100%;justify-content:flex-start;gap:12px 16px;flex-wrap:wrap}.header-right .actions{margin-left:0}.brand-title{font-size:29px}}
 @media(max-width:420px){.brand-mark{width:46px;height:46px;flex-basis:46px;border-radius:11px}.brand-mark svg{width:32px;height:32px}.brand-lockup{gap:12px}.brand-title{font-size:26px}.brand-eyebrow{font-size:8px;letter-spacing:1.5px}.brand-subtitle{font-size:11px}}
 
 /* Network Health premium panel */
@@ -1219,12 +1219,12 @@ body{background:var(--bg)}
 .health-score-number small{font-size:13px;font-weight:600;letter-spacing:0;color:#b7b8b0}
 .health-score-label{margin-top:9px;font-size:8px;font-weight:800;letter-spacing:1.4px;color:#b7b8b0}
 .health-coverage{font-size:10px;color:#c3c5bd;text-align:center}
-.health-trend-block{min-width:0;padding:18px 19px 16px;border:1px solid var(--line);border-radius:13px;background:#f7f6f2}
+.health-trend-block{min-width:0;padding:18px 19px 16px;border:1px solid var(--line);border-radius:13px;background:#fafaf7}
 .health-trend-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .health-trend-title{font-size:16px;font-weight:750;letter-spacing:-.2px;margin-top:5px}
 .health-sample-count{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:7px 9px;border-radius:6px;white-space:nowrap}
 .health-chart{display:block;width:100%;height:auto;aspect-ratio:1000/250;margin-top:14px;overflow:visible}
-.health-chart-axis{display:flex;justify-content:space-between;gap:10px;margin-top:1px;font-size:9px;font-weight:700;letter-spacing:.6px;color:#85857d}
+.health-chart-axis{display:flex;justify-content:space-between;gap:10px;margin-top:1px;font-size:10px;font-weight:800;letter-spacing:.35px;color:#46564b}
 .health-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:17px}
 .health-stat{min-width:0;padding:11px 12px;background:#eeeee8;border:1px solid #dfdfd7;border-radius:9px}
 .health-stat-label{font-size:8px;font-weight:800;letter-spacing:1.1px;color:#77776f}
@@ -1282,7 +1282,7 @@ html[data-theme="dark"]{
  color-scheme:dark;
  --bg:#101612;--surface:#19221c;--ink:#e7eee8;--muted:#a1ada4;--line:#344139;--soft:#263129;
  --good:#86c99d;--bad:#ef9287;--surface-raised:#202b24;--surface-soft:#253128;--surface-inset:#131b16;
- --chart-grid:#34443a;--chart-axis:#a0afa5;--chart-series:#8bcba1;
+ --chart-grid:#52675a;--chart-axis:#cad8ce;--chart-series:#a4e0b2;
 }
 html[data-theme="light"]{color-scheme:light}
 html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
@@ -1310,6 +1310,12 @@ html[data-theme="dark"] .health-components-heading,
 html[data-theme="dark"] .health-history-note{color:#a0aea4}
 html[data-theme="dark"] .health-score-block{background:#0b130e;color:#edf4ee}
 html[data-theme="dark"] .health-trend-block{background:#202b24;border-color:#3b493f}
+html[data-theme="dark"] .health-trend-block{background:#1c2921;border-color:#45594b}
+html[data-theme="dark"] .health-chart-axis{color:#cad8ce}
+html[data-theme="dark"] .health-stat{background:#26352b;border-color:#45594b}
+html[data-theme="dark"] .health-stat-label{color:#c0cec4}
+html[data-theme="dark"] .health-stat-sub{color:#aebdb3}
+html[data-theme="dark"] .health-stat-value{color:#f0f5f1}
 html[data-theme="dark"] .health-status-badge{background:#253129;color:#d1ddd4;border-color:#465448}
 html[data-theme="dark"] .health-status-badge.excellent{background:#1c3325;color:#a4ddb4;border-color:#365b40}
 html[data-theme="dark"] .health-status-badge.healthy{background:#332d1e;color:#e2ca88;border-color:#625333}
@@ -1353,7 +1359,7 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#718175}
 @media(prefers-reduced-motion:no-preference){body,.card,button,.export,.methodology-panel,.methodology-item,.health-trend-block{transition:background-color .2s ease,border-color .2s ease,color .2s ease}}
 
 </style></head><body><main>
-<header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" aria-hidden="true">☾</span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
+<header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg></span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
 <div class="section">NETWORK INTELLIGENCE</div>
 <div class="card health-panel">
@@ -1479,7 +1485,9 @@ function applyTheme(theme,save=true){
   const icon=document.getElementById('themeToggleIcon');
   if(toggle){toggle.setAttribute('aria-pressed',String(dark));toggle.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');}
   if(label)label.textContent=dark?'Light mode':'Dark mode';
-  if(icon)icon.textContent=dark?'☀':'☾';
+  if(icon)icon.innerHTML=dark
+    ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>'
+    : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>';
   const meta=document.querySelector('meta[name="theme-color"]');
   if(meta)meta.setAttribute('content',dark?'#101612':'#292a27');
   if(save){try{localStorage.setItem('qms-pulse-theme',next);}catch(e){}}
@@ -1560,7 +1568,7 @@ function drawHealthHistory(rows){
     const y=top+((100-v)/100)*plotH;
     return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="'+gridColor+'" stroke-dasharray="4 7"/><text x="8" y="'+(y+5)+'" fill="'+axisColor+'" font-size="13">'+v+'</text>';
   }).join('');
-  svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+seriesColor+'" stop-opacity=".19"/><stop offset="100%" stop-color="'+seriesColor+'" stop-opacity=".015"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="'+seriesColor+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="6" fill="'+seriesColor+'" stroke="'+markerColor+'" stroke-width="3"/>';
+  svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+seriesColor+'" stop-opacity=".28"/><stop offset="100%" stop-color="'+seriesColor+'" stop-opacity=".045"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="'+seriesColor+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="7" fill="'+seriesColor+'" stroke="'+markerColor+'" stroke-width="4"/>';
   const formatTime=value=>{if(!value)return '--';const d=new Date(value);return Number.isNaN(d.getTime())?'--':d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';};
   document.getElementById('healthFirstAt').textContent=formatTime(samples[0].recorded_at);
   document.getElementById('healthLastAt').textContent=formatTime(samples[samples.length-1].recorded_at);
