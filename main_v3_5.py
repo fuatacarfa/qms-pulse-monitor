@@ -888,10 +888,10 @@ def data_integrity():
             GROUP BY endpoint_id, checked_at HAVING COUNT(*) > 1)""").fetchone()[0]
         duplicate_blocks = db.execute("""SELECT COUNT(*) FROM (
             SELECT endpoint_id, block_height, COUNT(*) n FROM block_observations
-            GROUP BY endpoint_id, block_height HAVING n > 1)""").fetchone()[0]
+            GROUP BY endpoint_id, block_height HAVING COUNT(*) > 1)""").fetchone()[0]
         duplicate_intervals = db.execute("""SELECT COUNT(*) FROM (
             SELECT endpoint_id, to_block, COUNT(*) n FROM block_times
-            GROUP BY endpoint_id, to_block HAVING n > 1)""").fetchone()[0]
+            GROUP BY endpoint_id, to_block HAVING COUNT(*) > 1)""").fetchone()[0]
         invalid_intervals = db.execute("SELECT COUNT(*) FROM block_times WHERE interval_seconds <= 0").fetchone()[0]
         orphan_measurements = db.execute("""SELECT COUNT(*) FROM measurements m
             LEFT JOIN endpoints e ON e.id=m.endpoint_id WHERE e.id IS NULL""").fetchone()[0]
