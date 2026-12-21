@@ -567,20 +567,37 @@ def intelligence():
         if r["lag_seconds"] is not None and r["lag_seconds"] >= 40:
             anomalies.append({"type":"timestamp_gap", "severity":"warning",
                 "timestamp":r["observed_at"], "message":f"Latest/finalized timestamp gap reached {r['lag_seconds']:.0f}s; this is not wall-clock finalization time."})
+    latency_values = [float(r["latency_ms"]) for r in rpc
+                      if r["online"] and r["latency_ms"] is not None]
+    latency_baseline = statistics.median(latency_values) if latency_values else None
+    latency_warning = max(500.0, latency_baseline * 2.5) if latency_baseline is not None else 500.0
     for r in rpc:
         if not r["online"]:
             anomalies.append({"type":"rpc_failure", "severity":"error",
                 "timestamp":r["checked_at"], "message":"RPC check failed."})
-        elif r["latency_ms"] is not None and r["latency_ms"] >= 500:
-            anomalies.append({"type":"rpc_latency", "severity":"warning",
-                "timestamp":r["checked_at"], "message":f"RPC latency reached {r['latency_ms']:.1f}ms."})
+        elif r["latency_ms"] is not None and r["latency_ms"] >= latency_warning:
+            anomalies.append({"type":"rpc_latency_spike", "severity":"warning",
+                "timestamp":r["checked_at"], "message":f"RPC latency {r['latency_ms']:.1f}ms exceeded the adaptive warning threshold of {latency_warning:.1f}ms (2.5× recent median, minimum 500ms)."})
+    latest_rpc = list(reversed(rpc))
+    failure_streak = 0
+    for sample in latest_rpc:
+        if not sample["online"]:
+            failure_streak += 1
+        else:
+            failure_streak = 0
+    if failure_streak >= 3:
+        anomalies.append({"type":"rpc_failure_streak", "severity":"critical",
+            "timestamp":latest_rpc[-1]["checked_at"],
+            "message":f"{failure_streak} consecutive RPC checks have failed."})
     anomalies.sort(key=lambda x:x["timestamp"], reverse=True)
     return {"block_history":blocks, "finality_history":finality,
             "anomalies":anomalies[:50], "rules":{
                 "block_interval_warning_seconds":20,
                 "finality_lag_warning_blocks":5,
                 "timestamp_gap_warning_seconds":40,
-                "rpc_latency_warning_ms":500}}
+                "rpc_latency_warning_ms":round(latency_warning, 1),
+                "rpc_latency_rule":"max(500ms, 2.5 × recent median of successful checks)",
+                "rpc_failure_streak_critical_checks":3}}
 
 @app.get("/api/history")
 def historical_comparison():
@@ -894,7 +911,7 @@ async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',
 async function removeEndpoint(id){if(!confirm('Delete this endpoint and its measurements?'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){alert(e.message)}}
 document.getElementById('endpointForm').addEventListener('submit',addEndpoint);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function drawChart(id,values,threshold){const svg=document.getElementById(id);if(!values.length){svg.innerHTML='<text x="12" y="28" fill="#70757b" font-size="13">Waiting for samples</text>';return}const w=600,h=180,p=24,max=Math.max(threshold,...values,1)*1.12;const pts=values.map((v,i)=>`${p+(i/Math.max(1,values.length-1))*(w-2*p)},${h-p-(v/max)*(h-2*p)}`).join(' ');const y=h-p-(threshold/max)*(h-2*p);svg.innerHTML=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="#888" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke="#111315" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${p}" y="14" fill="#70757b" font-size="11">${max.toFixed(0)}s scale</text><text x="${w-p}" y="${y-5}" text-anchor="end" fill="#70757b" font-size="11">threshold ${threshold}s</text>`}
+function drawChart(id,values,threshold,unit='s'){const svg=document.getElementById(id);if(!values.length){svg.innerHTML='<text x="12" y="28" fill="#70757b" font-size="13">Waiting for samples</text>';return}const w=600,h=180,p=24,max=Math.max(threshold,...values,1)*1.12;const pts=values.map((v,i)=>`${p+(i/Math.max(1,values.length-1))*(w-2*p)},${h-p-(v/max)*(h-2*p)}`).join(' ');const y=h-p-(threshold/max)*(h-2*p);svg.innerHTML=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="#888" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke="#111315" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${p}" y="14" fill="#70757b" font-size="11">${max.toFixed(0)}${unit} scale</text><text x="${w-p}" y="${y-5}" text-anchor="end" fill="#70757b" font-size="11">threshold ${threshold}${unit}</text>`}
 async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel,hist]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability'),api('/api/history')]);set('connection','SYSTEM READY');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('latencyChart',hist.latency_history.map(x=>x.latency_ms),500,'ms');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);set('latencyCompare',hist.latency_comparison.current_average===null?'--':hist.latency_comparison.current_average+' ms');set('latencyCompareNote',hist.latency_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.latency_comparison.change_percent>0?'+':'')+hist.latency_comparison.change_percent+'% · '+hist.latency_comparison.current_samples+' samples');set('blockCompare',hist.block_interval_comparison.current_average===null?'--':hist.block_interval_comparison.current_average+' sec');set('blockCompareNote',hist.block_interval_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.block_interval_comparison.change_percent>0?'+':'')+hist.block_interval_comparison.change_percent+'% · '+hist.block_interval_comparison.current_samples+' samples');document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
