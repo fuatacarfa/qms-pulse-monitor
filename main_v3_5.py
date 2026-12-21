@@ -1674,6 +1674,92 @@ html[data-theme="dark"] .compact-details>summary{color:#bdc9c0}
 html[data-theme="dark"] .compact-details[open]>summary{color:#eef4ef}
 @media(max-width:620px){.compact-card{padding:12px}.compact-panel-row{align-items:flex-start;flex-direction:column;gap:10px}.compact-panel-row button{width:100%}.compact-summary{align-items:flex-start}}
 
+
+/* Readability pass: bring secondary copy and metadata up to a comfortable size. */
+.section{font-size:11.5px;letter-spacing:1.35px;color:#5e665f}
+.label{font-size:11px;letter-spacing:1.05px;color:#626a63}
+.sub,.note{font-size:13px;line-height:1.6;color:#5f6961}
+.card .actions .status{font-size:13px}
+.brand-eyebrow{font-size:10px;letter-spacing:1.7px}
+.brand-subtitle{font-size:13px}
+.environment-chip,.status-pill{font-size:11px}
+.health-kicker,.health-score-caption{font-size:10.5px;letter-spacing:1.4px}
+.health-intro{font-size:13px}
+.health-status-badge{font-size:11px}
+.health-score-label{font-size:9.5px}
+.health-coverage{font-size:11px}
+.health-sample-count{font-size:11px}
+.chart-threshold{font-size:11px;padding:5px 8px}
+.health-chart-axis{font-size:11.5px}
+.health-stat-label{font-size:10px;letter-spacing:.9px}
+.health-stat-sub{font-size:11px;line-height:1.45}
+.health-components-heading{font-size:10px}
+.health-component .label{font-size:9.5px;letter-spacing:.65px}
+.health-component .sub{font-size:11.5px;line-height:1.5}
+.health-method,.health-history-note{font-size:11.5px;line-height:1.6}
+.methodology-eyebrow,.methodology-chip{font-size:10px;letter-spacing:1.2px}
+.methodology-label{font-size:10.5px;letter-spacing:1px}
+.methodology-item p{font-size:12.5px;line-height:1.65}
+.methodology-heading p{font-size:13px}
+.methodology-footnote{font-size:11.5px;line-height:1.65}
+.footer-context,.footer-credit{font-size:11.5px}
+.event-summary{font-size:11.5px}
+.event-row-title{font-size:13px}
+.event-category{font-size:9.5px;letter-spacing:.65px;padding:4px 7px}
+.event-row-description{font-size:12.5px;line-height:1.6}
+.event-row-time{font-size:10.5px}
+.event-row-status{font-size:9.5px;letter-spacing:.5px;padding:4px 7px}
+.event-footnote{font-size:11px;line-height:1.6}
+.event-toggle{font-size:11.5px!important}
+.compact-intro{font-size:12px;line-height:1.55}
+.compact-summary{font-size:12.5px}
+.compact-summary-count{font-size:10.5px;padding:6px 9px}
+.compact-panel-title{font-size:13px}
+.compact-panel-sub{font-size:12px;line-height:1.55}
+.compact-details>summary{font-size:11.5px;padding:5px 0}
+.compact-details>summary:before{width:19px;height:19px;font-size:13px}
+.anomaly-item-heading strong{font-size:12px}
+.anomaly-time{font-size:10.5px}
+.anomaly-message{font-size:12px;line-height:1.6}
+.compact-details #integrity,.compact-details #report{font-size:12px;line-height:1.6}
+.auth-dialog label{font-size:13px}
+.auth-error{font-size:13px}
+html[data-theme="dark"] .section{color:#c0cdc4}
+html[data-theme="dark"] .label{color:#c0ccc3}
+html[data-theme="dark"] .sub,html[data-theme="dark"] .note{color:#b8c5bc}
+html[data-theme="dark"] .health-kicker,
+html[data-theme="dark"] .health-score-caption,
+html[data-theme="dark"] .health-stat-label,
+html[data-theme="dark"] .health-components-heading{color:#c0cdc4}
+html[data-theme="dark"] .health-stat-sub,
+html[data-theme="dark"] .health-method,
+html[data-theme="dark"] .health-history-note{color:#b8c5bc}
+html[data-theme="dark"] .methodology-label{color:#d0dbd2}
+html[data-theme="dark"] .methodology-item p,
+html[data-theme="dark"] .methodology-heading p,
+html[data-theme="dark"] .methodology-footnote{color:#c3cfc6}
+html[data-theme="dark"] .event-summary,
+html[data-theme="dark"] .event-row-description,
+html[data-theme="dark"] .event-row-time,
+html[data-theme="dark"] .event-footnote{color:#bcc9c0}
+html[data-theme="dark"] .compact-intro,
+html[data-theme="dark"] .compact-panel-sub,
+html[data-theme="dark"] .compact-details>summary,
+html[data-theme="dark"] .anomaly-time,
+html[data-theme="dark"] .anomaly-message{color:#c0cdc4}
+@media(max-width:650px){
+  .section{font-size:11px;letter-spacing:1.1px}
+  .label{font-size:10.5px}
+  .sub,.note{font-size:12.5px}
+  .event-row-description{font-size:12px}
+  .methodology-item p{font-size:12px}
+}
+@media(max-width:420px){
+  .health-chart-axis{font-size:10.5px}
+  .health-stat-label{font-size:9px}
+  .health-components-heading{font-size:9.5px}
+}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg></span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
