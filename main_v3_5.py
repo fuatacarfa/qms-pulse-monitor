@@ -1,5 +1,6 @@
 from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.middleware.cors import CORSMiddleware
 import os
 import secrets
 from fastapi.responses import HTMLResponse, StreamingResponse
@@ -380,6 +381,19 @@ async def lifespan(app):
 
 
 app = FastAPI(title="QMS Pulse V3.5 Reliability", lifespan=lifespan)
+
+# Admin mutations are sent directly to Railway, bypassing the public Vercel proxy.
+# Restrict browser access to the official production dashboard.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://qms-pulse-monitor.vercel.app",
+        "https://qms-pulse-monitor-fuats-projects-4fecffba.vercel.app",
+    ],
+    allow_credentials=False,
+    allow_methods=["POST", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
 
 # Do not emit WWW-Authenticate: Basic. The frontend owns the login UI and
 # should receive a JSON 401 rather than triggering the browser's native auth dialog.
@@ -1142,8 +1156,10 @@ function adminLogin(error=false){
   });
 }
 async function api(url,options={}){
-  let r=await fetch(url,options);
   const protectedRoute=['/api/benchmark/start','/api/benchmark/stop'].includes(url) || url==='/api/endpoints' || url.startsWith('/api/endpoints/');
+  // Admin mutations go straight to Railway; public read APIs stay on Vercel.
+  const requestUrl=protectedRoute?'https://qms-pulse-api-production.up.railway.app'+url:url;
+  let r=await fetch(requestUrl,options);
   if(r.status===401 && protectedRoute){
     for(let attempt=0;attempt<2 && r.status===401;attempt++){
       const credentials=await adminLogin(attempt>0);
@@ -1152,7 +1168,7 @@ async function api(url,options={}){
       document.getElementById('adminLogout').style.display='inline-block';
       const headers=new Headers(options.headers||{});
       headers.set('Authorization',adminAuth);
-      r=await fetch(url,{...options,headers});
+      r=await fetch(requestUrl,{...options,headers});
       if(r.status===401){adminAuth=null;document.getElementById('adminLogout').style.display='none';}
     }
     if(r.status===401)throw new Error('Incorrect username or password. Please try again.');
