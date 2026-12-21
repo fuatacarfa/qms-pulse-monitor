@@ -1760,6 +1760,80 @@ html[data-theme="dark"] .anomaly-message{color:#c0cdc4}
   .health-components-heading{font-size:9.5px}
 }
 
+
+/* RPC endpoint manager */
+.endpoint-manager{padding:18px}
+.endpoint-form-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:15px}
+.endpoint-form-title{font-size:15px;font-weight:800;letter-spacing:-.2px;color:var(--ink)}
+.endpoint-form-sub{font-size:12px;line-height:1.5;color:var(--muted);margin-top:4px}
+.endpoint-capacity{flex:0 0 auto;padding:6px 9px;border:1px solid var(--line);border-radius:6px;background:var(--soft);font-size:10px;font-weight:800;letter-spacing:.8px;color:var(--muted)}
+.endpoint-form{grid-template-columns:minmax(155px,.85fr) minmax(240px,1.7fr) auto;align-items:end;gap:11px;margin:0;padding:0 0 17px;border-bottom:1px solid var(--line)}
+.endpoint-field{display:flex;flex-direction:column;gap:7px;min-width:0}
+.endpoint-field>span{font-size:10px;font-weight:800;letter-spacing:1.05px;color:#646d65}
+.endpoint-form input{width:100%;height:43px;padding:10px 12px;font-family:Inter,Arial,sans-serif;font-size:13px;font-weight:550;color:var(--ink);background:#f8f8f4;border:1px solid #d2d7cf;border-radius:8px;outline:none;transition:border-color .15s ease,box-shadow .15s ease}
+.endpoint-form input::placeholder{font-size:12px;font-weight:450;color:#899189}
+.endpoint-form input:focus{border-color:#6f9579;box-shadow:0 0 0 3px rgba(83,128,95,.13)}
+.endpoint-add-button{height:43px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;white-space:nowrap;font-size:12px;font-weight:750;letter-spacing:.1px;border-radius:8px}
+.endpoint-add-button svg,.endpoint-remove svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.endpoint-list{display:flex;flex-direction:column;gap:9px;padding-top:13px}
+.endpoint{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(260px,1.35fr) auto;align-items:center;gap:20px;margin:0;padding:15px 15px;background:#f8f8f4;border:1px solid #dce0d9;border-radius:10px;transition:border-color .15s ease,background-color .15s ease}
+.endpoint:hover{border-color:#b9c8bb;background:#fbfbf8}
+.endpoint-identity{display:flex;align-items:center;gap:12px;min-width:0}
+.endpoint-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border:1px solid #d7e0d8;border-radius:9px;background:#edf2ed;color:#436b4e}
+.endpoint-icon svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.endpoint-copy{min-width:0}
+.endpoint-name-line{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.endpoint-name{font-size:14px;font-weight:800;letter-spacing:-.15px;line-height:1.3;color:#2a302b}
+.endpoint-protocol{font-size:9px;font-weight:800;letter-spacing:.7px;color:#627265;background:#e9eee9;border:1px solid #d6dfd7;border-radius:4px;padding:3px 6px}
+.endpoint-address{display:flex;align-items:center;gap:6px;min-width:0;margin-top:6px;font-size:11.5px;line-height:1.4;font-weight:550;color:#717b72;overflow-wrap:anywhere}
+.endpoint-address svg{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+.endpoint-metrics{display:flex;align-items:center;justify-content:flex-end;gap:18px;min-width:0}
+.endpoint-status{display:inline-flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #d7e2d8;border-radius:6px;background:#edf4ee;color:#326b47;font-size:10px;font-weight:850;letter-spacing:.7px;white-space:nowrap}
+.endpoint-status-dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(50,107,71,.12)}
+.endpoint-status.offline{background:#f7ecea;border-color:#ebd4d0;color:#a34238}
+.endpoint-status.pending{background:#f0efe9;border-color:#deddd4;color:#77786e}
+.endpoint-metric{display:flex;flex-direction:column;gap:5px;min-width:max-content}
+.endpoint-metric>span{font-size:9px;font-weight:850;letter-spacing:.9px;color:#838b83}
+.endpoint-metric>strong{font-size:13px;font-weight:800;letter-spacing:-.15px;line-height:1.1;font-variant-numeric:tabular-nums;color:#303832}
+.endpoint-metric>strong small{font-size:10px;font-weight:700;color:#778278}
+.endpoint-remove{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:11px;font-weight:700;border-radius:7px}
+html[data-theme="dark"] .endpoint-form{border-color:var(--line)}
+html[data-theme="dark"] .endpoint-form-title{color:#e7eee8}
+html[data-theme="dark"] .endpoint-field>span{color:#bdc9c0}
+html[data-theme="dark"] .endpoint-form input{background:#202b24;color:#e7eee8;border-color:#435247}
+html[data-theme="dark"] .endpoint-form input::placeholder{color:#93a197}
+html[data-theme="dark"] .endpoint-form input:focus{border-color:#8bcba1;box-shadow:0 0 0 3px rgba(139,203,161,.13)}
+html[data-theme="dark"] .endpoint-capacity{background:#26332a;border-color:#45594b;color:#bdc9c0}
+html[data-theme="dark"] .endpoint{background:#1c2921;border-color:#39483e}
+html[data-theme="dark"] .endpoint:hover{background:#202e25;border-color:#526958}
+html[data-theme="dark"] .endpoint-icon{background:#26382b;border-color:#435c48;color:#a4d0ae}
+html[data-theme="dark"] .endpoint-name{color:#edf4ee}
+html[data-theme="dark"] .endpoint-protocol{background:#26372b;border-color:#435747;color:#bdd6c2}
+html[data-theme="dark"] .endpoint-address{color:#b2c0b6}
+html[data-theme="dark"] .endpoint-status{background:#20382a;border-color:#3c6147;color:#a9d8b6}
+html[data-theme="dark"] .endpoint-status.offline{background:#3b2522;border-color:#69413c;color:#f0a49a}
+html[data-theme="dark"] .endpoint-status.pending{background:#30352f;border-color:#535b53;color:#c5cec6}
+html[data-theme="dark"] .endpoint-metric>span{color:#aab8ad}
+html[data-theme="dark"] .endpoint-metric>strong{color:#edf4ee}
+html[data-theme="dark"] .endpoint-metric>strong small{color:#b0beb4}
+@media(max-width:900px){
+  .endpoint{grid-template-columns:minmax(0,1fr) auto;gap:14px}
+  .endpoint-metrics{grid-column:1;grid-row:2;justify-content:flex-start;flex-wrap:wrap;gap:14px 20px}
+  .endpoint-remove{grid-column:2;grid-row:1/3;align-self:center}
+}
+@media(max-width:620px){
+  .endpoint-manager{padding:13px}
+  .endpoint-form-heading{align-items:flex-start}
+  .endpoint-form{grid-template-columns:1fr;gap:10px}
+  .endpoint-add-button{width:100%}
+  .endpoint{grid-template-columns:minmax(0,1fr) auto;padding:12px;gap:12px}
+  .endpoint-metrics{gap:10px 15px}
+  .endpoint-status{font-size:9px;padding:6px 7px}
+  .endpoint-metric>span{font-size:8.5px}
+  .endpoint-metric>strong{font-size:12px}
+  .endpoint-remove{font-size:10px;padding:0 8px}
+}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg></span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
@@ -1853,7 +1927,19 @@ html[data-theme="dark"] .anomaly-message{color:#c0cdc4}
     <pre id="report" class="note">Generating report…</pre>
   </details>
 </div>
-<div class="section">RPC ENDPOINTS</div><div class="card"><form class="form" id="endpointForm"><input id="name" placeholder="Endpoint name" required><input id="url" type="url" placeholder="https://your-rpc-endpoint" required><button type="submit">Add endpoint</button></form><div id="endpoints"></div></div>
+<div class="section">RPC ENDPOINTS</div>
+<div class="card endpoint-manager">
+  <div class="endpoint-form-heading">
+    <div><div class="endpoint-form-title">Add RPC endpoint</div><div class="endpoint-form-sub">Connect an HTTPS JSON-RPC source to QMS Pulse.</div></div>
+    <span class="endpoint-capacity">UP TO 10 SOURCES</span>
+  </div>
+  <form class="form endpoint-form" id="endpointForm">
+    <label class="endpoint-field"><span>ENDPOINT NAME</span><input id="name" placeholder="e.g. QMS Testnet" required></label>
+    <label class="endpoint-field"><span>RPC URL</span><input id="url" type="url" placeholder="https://your-rpc-endpoint" required></label>
+    <button type="submit" class="endpoint-add-button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg>Add endpoint</button>
+  </form>
+  <div class="endpoint-list" id="endpoints"></div>
+</div>
 <div class="section">MONITORING RELIABILITY</div><div class="card"><div class="grid"><div><div class="label">MONITORING STATUS</div><div class="value" id="relStatus">--</div></div><div><div class="label">LAST PERSISTED CHECK</div><div class="value" id="relAge">--</div></div><div><div class="label">CONSECUTIVE FAILED CYCLES</div><div class="value" id="relFailures">--</div></div></div><div class="note" id="relNote" style="margin-top:12px">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div></div>
 <section class="methodology-panel" aria-labelledby="methodologyTitle">
   <div class="methodology-heading">
@@ -2109,7 +2195,27 @@ document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.ma
   const when=x.timestamp?new Date(x.timestamp):null;
   const formatted=when&&!Number.isNaN(when.getTime())?when.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'UTC'})+' UTC':'Time unavailable';
   return `<div class="anomaly-item"><div class="anomaly-item-heading"><strong>${esc(severity.toUpperCase())} · ${esc(x.type)}</strong><span class="anomaly-time">${esc(formatted)}</span></div><div class="anomaly-message">${esc(x.message)}</div></div>`;
-}).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
+}).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>{
+  const state=e.online===1?'online':e.online===0?'offline':'pending';
+  const stateLabel=e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED';
+  const latency=e.latency===null||e.latency===undefined?'--':Number(e.latency).toFixed(1);
+  const block=e.block===null||e.block===undefined?'--':Number(e.block).toLocaleString('en-US');
+  return `<article class="endpoint">
+    <div class="endpoint-identity">
+      <div class="endpoint-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M8 7h.01M8 17h.01M12 7h4M12 17h4"/></svg></div>
+      <div class="endpoint-copy">
+        <div class="endpoint-name-line"><strong class="endpoint-name">${esc(e.name)}</strong><span class="endpoint-protocol">JSON-RPC</span></div>
+        <div class="endpoint-address"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>${esc(e.url||'Configured endpoint · URL hidden')}</div>
+      </div>
+    </div>
+    <div class="endpoint-metrics">
+      <div class="endpoint-status ${state}"><span class="endpoint-status-dot"></span>${stateLabel}</div>
+      <div class="endpoint-metric"><span>LATENCY</span><strong>${latency}<small> ms</small></strong></div>
+      <div class="endpoint-metric"><span>BLOCK HEIGHT</span><strong>${block}</strong></div>
+    </div>
+    <button class="secondary endpoint-remove" type="button" onclick="removeEndpoint(${e.id})" aria-label="Remove ${esc(e.name)} endpoint"><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3.5 5h11M7 5V3.5h4V5m-6.5 0 .7 9h7.6l.7-9M7.5 7.5v4.5m3-4.5v4.5"/></svg>Remove</button>
+  </article>`;
+}).join('')}catch(e){set('connection','API ERROR')}}
 refresh();setInterval(refresh,5000);
 </script></body></html>
 """
