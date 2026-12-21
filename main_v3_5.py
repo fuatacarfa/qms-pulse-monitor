@@ -812,7 +812,7 @@ def network_events():
                 bt.interval_seconds, COALESCE(e.name, 'RPC endpoint') AS endpoint_name
             FROM block_times bt LEFT JOIN endpoints e ON e.id=bt.endpoint_id
             ORDER BY bt.id DESC LIMIT 10000""").fetchall()
-        finality = db.execute("""SELECT f.id, f.observed_at, f.latest_height, f.finalized_height,
+        finality = db.execute("""SELECT f.id, f.endpoint_id, f.observed_at, f.latest_height, f.finalized_height,
                 f.lag_blocks, f.lag_seconds, COALESCE(e.name, 'RPC endpoint') AS endpoint_name
             FROM finality_observations f LEFT JOIN endpoints e ON e.id=f.endpoint_id
             ORDER BY f.id DESC LIMIT 10000""").fetchall()
@@ -821,6 +821,7 @@ def network_events():
     blocks = list(reversed([dict(row) for row in blocks]))
     finality = list(reversed([dict(row) for row in finality]))
     events = []
+    event_index = {}
 
     def parse_event_time(value):
         try:
@@ -832,7 +833,7 @@ def network_events():
     def add_event(event_id, timestamp, category, severity, status, title, description):
         if parse_event_time(timestamp) < cutoff:
             return
-        events.append({
+        item = {
             "id": str(event_id),
             "timestamp": timestamp,
             "category": category,
@@ -840,7 +841,15 @@ def network_events():
             "status": status,
             "title": title,
             "description": description,
-        })
+        }
+        events.append(item)
+        event_index[str(event_id)] = item
+
+    def resolve_event(event_id):
+        item = event_index.get(str(event_id))
+        if item:
+            item["severity"] = "resolved"
+            item["status"] = "resolved"
 
     def elapsed_label(start, end):
         seconds = max(0, int((parse_event_time(end) - parse_event_time(start)).total_seconds()))
@@ -864,7 +873,8 @@ def network_events():
     for row in measurements:
         endpoint_id = row["endpoint_id"]
         state = rpc_state.setdefault(endpoint_id, {
-            "failed": None, "failure_started": None, "latency_high": None
+            "failed": None, "failure_started": None, "failure_event_id": None,
+            "latency_high": None, "latency_event_id": None
         })
         timestamp = row["checked_at"]
         endpoint_name = row["endpoint_name"]
@@ -877,14 +887,17 @@ def network_events():
                 f"{endpoint_name} failed its RPC health check."
             )
             state["failure_started"] = timestamp
+            state["failure_event_id"] = f"rpc-down-{row['id']}"
         elif not failed and state["failed"] is True:
             duration = elapsed_label(state["failure_started"], timestamp) if state["failure_started"] else "unknown"
+            resolve_event(state.get("failure_event_id"))
             add_event(
                 f"rpc-up-{row['id']}", timestamp, "RPC", "resolved", "resolved",
                 "RPC recovered",
                 f"{endpoint_name} responded successfully again. Observed outage window: {duration}."
             )
             state["failure_started"] = None
+            state["failure_event_id"] = None
         state["failed"] = failed
 
         latency = row["latency_ms"]
@@ -892,17 +905,20 @@ def network_events():
             not failed and latency is not None and float(latency) >= latency_threshold
         )
         if high_latency and state["latency_high"] is not True:
+            state["latency_event_id"] = f"latency-high-{row['id']}"
             add_event(
-                f"latency-high-{row['id']}", timestamp, "LATENCY", "warning", "active",
+                state["latency_event_id"], timestamp, "LATENCY", "warning", "active",
                 "RPC latency spike detected",
                 f"{endpoint_name} latency reached {float(latency):.1f} ms; adaptive warning threshold is {latency_threshold:.1f} ms."
             )
         elif not high_latency and state["latency_high"] is True and not failed:
+            resolve_event(state.get("latency_event_id"))
             add_event(
                 f"latency-normal-{row['id']}", timestamp, "LATENCY", "resolved", "resolved",
                 "RPC latency normalized",
                 f"{endpoint_name} latency returned below the {latency_threshold:.1f} ms warning threshold."
             )
+            state["latency_event_id"] = None
         if not failed:
             state["latency_high"] = high_latency
 
@@ -917,39 +933,50 @@ def network_events():
 
     finality_state = {}
     for row in finality:
-        endpoint_id = row["endpoint_id"] if "endpoint_id" in row else row["endpoint_name"]
-        state = finality_state.setdefault(endpoint_id, {"lag_high": None, "gap_high": None})
+        endpoint_id = row["endpoint_id"]
+        state = finality_state.setdefault(endpoint_id, {
+            "lag_high": None, "lag_event_id": None,
+            "gap_high": None, "gap_event_id": None
+        })
         timestamp = row["observed_at"]
         lag_high = int(row["lag_blocks"]) >= 5
         gap = row["lag_seconds"]
         gap_high = gap is not None and float(gap) >= 40
 
         if lag_high and state["lag_high"] is not True:
+            state["lag_event_id"] = f"finality-lag-high-{row['id']}"
             add_event(
-                f"finality-lag-high-{row['id']}", timestamp, "FINALITY", "warning", "active",
+                state["lag_event_id"], timestamp, "FINALITY", "warning", "active",
                 "Finality lag elevated",
                 f"{row['endpoint_name']} reported {row['lag_blocks']} blocks between latest and finalized heads (warning threshold: 5 blocks)."
             )
         elif not lag_high and state["lag_high"] is True:
+            resolve_event(state.get("lag_event_id"))
             add_event(
                 f"finality-lag-normal-{row['id']}", timestamp, "FINALITY", "resolved", "resolved",
                 "Finality lag returned to normal",
                 f"{row['endpoint_name']} reported fewer than 5 blocks between latest and finalized heads."
             )
+        if not lag_high:
+            state["lag_event_id"] = None
         state["lag_high"] = lag_high
 
         if gap_high and state["gap_high"] is not True:
+            state["gap_event_id"] = f"timestamp-gap-high-{row['id']}"
             add_event(
-                f"timestamp-gap-high-{row['id']}", timestamp, "FINALITY", "warning", "active",
+                state["gap_event_id"], timestamp, "FINALITY", "warning", "active",
                 "Finalized timestamp gap elevated",
                 f"{row['endpoint_name']} reported a {float(gap):.1f}s on-chain timestamp gap (warning threshold: 40s; not wall-clock finalization time)."
             )
         elif not gap_high and state["gap_high"] is True:
+            resolve_event(state.get("gap_event_id"))
             add_event(
                 f"timestamp-gap-normal-{row['id']}", timestamp, "FINALITY", "resolved", "resolved",
                 "Finalized timestamp gap returned to normal",
                 f"{row['endpoint_name']} reported an on-chain timestamp gap below 40s."
             )
+        if not gap_high:
+            state["gap_event_id"] = None
         state["gap_high"] = gap_high
 
     events.sort(key=lambda item: parse_event_time(item["timestamp"]), reverse=True)
