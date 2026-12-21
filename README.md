@@ -64,7 +64,7 @@ The following read endpoints are available through the dashboard domain:
 | `/api/report` | JSON health report |
 | `/api/export` | CSV measurement export |
 
-The dashboard and measurement endpoints are public and read-only. State-changing administrative endpoints require HTTP Basic Authentication:
+The dashboard and measurement endpoints are public and read-only. The public endpoint listing deliberately hides upstream RPC URLs because providers sometimes embed API credentials in URL paths or query strings. State-changing administrative endpoints require HTTP Basic Authentication:
 
 - `POST /api/benchmark/start`
 - `POST /api/benchmark/stop`
@@ -106,7 +106,9 @@ Without `DATABASE_URL`, local development uses the `qms_pulse_v3.db` SQLite file
 
 - Transient RPC failures are retried up to three times with bounded backoff; failed checks are retained as observations.
 - Monitoring status and persisted measurements are exposed separately so that process status is not confused with historical availability.
-- HTTP Basic Authentication is intended to protect state-changing controls and must only be used over HTTPS outside localhost.
+- HTTP Basic Authentication is intended to protect state-changing controls and must only be used over HTTPS outside localhost. Failed logins are temporarily throttled by the application.
+- The API applies baseline browser response headers, including `X-Content-Type-Options`, `X-Frame-Options`, and a restrictive `Referrer-Policy`.
+- Public error text and CSV exports redact URL- and credential-like values. CSV cells are escaped against spreadsheet-formula injection.
 - Never commit real credentials, `.env` files, API keys, local database files, personal data, or backups.
 
 ## Project status
