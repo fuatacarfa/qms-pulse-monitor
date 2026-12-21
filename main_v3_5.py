@@ -748,20 +748,28 @@ def dashboard():
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QMS Pulse V3.5</title>
 <style>
-:root{--bg:#f5f6f7;--surface:#fff;--ink:#111315;--muted:#70757b;--line:#e3e5e8;--soft:#f0f1f2;--good:#16794b;--bad:#b42318}
+:root{--bg:#f3f0e8;--surface:#fbfaf6;--ink:#20211f;--muted:#74746d;--line:#e5e0d5;--soft:#eeeae1;--good:#28734f;--bad:#b42318}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
 main{max-width:1180px;margin:auto;padding:34px 28px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:24px}
 .logo{font-size:27px;font-weight:800;letter-spacing:1.5px}.logo span{font-weight:400}.muted{color:var(--muted);font-size:13px;margin-top:7px}
-.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;color:var(--muted);background:#fff}
-.section{font-size:11px;font-weight:700;letter-spacing:1.7px;color:#62676d;margin:30px 0 12px}
-.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.025)}
+.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;color:var(--muted);background:var(--surface)}
+.section{font-size:10px;font-weight:750;letter-spacing:1.55px;color:#77766e;margin:25px 0 9px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(48,42,30,.035)}
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.status{margin-right:auto;color:var(--muted);font-size:13px}
 button,.export{border:1px solid var(--ink);border-radius:7px;padding:10px 14px;background:var(--ink);color:#fff;font-weight:650;cursor:pointer;text-decoration:none;font-size:13px}
-button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--line)}button.danger{background:#fff;color:var(--bad);border-color:#e5c7c4}
+button.secondary,.export{background:#f7f4ed;color:var(--ink);border-color:var(--line)}button.danger{background:#fff;color:var(--bad);border-color:#e5c7c4}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{min-height:112px}.label{font-size:10px;letter-spacing:1.3px;color:var(--muted);font-weight:700}.value{font-size:27px;font-weight:750;letter-spacing:-.6px;margin-top:17px}.sub{font-size:11px;color:var(--muted);margin-top:5px}
-.form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px}input{background:#fff;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--ink);min-width:0}
+.form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px}input{background:#fffefa;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--ink);min-width:0}
 .endpoint{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:15px 0}.endpoint small{display:block;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.good{color:var(--good)}.bad{color:var(--bad)}
 .note{font-size:12px;color:var(--muted);line-height:1.6}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#anomalies{max-height:190px;overflow:auto;padding-right:6px}
+#integrity,#report{max-height:170px;overflow:auto;background:#f5f2eb;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.45;margin-top:10px!important}
+#anomalies>div{padding:7px 0!important}
+.card .actions .status{font-size:12px}
+body{background:var(--bg)}
+.pill{background:var(--surface)}
+.auth-dialog{background:var(--surface)}
+.auth-dialog input{background:#fffefa}
 .auth-backdrop{position:fixed;inset:0;background:rgba(12,18,20,.58);display:none;align-items:center;justify-content:center;padding:20px;z-index:9999}
 .auth-backdrop.open{display:flex}.auth-dialog{width:min(100%,390px);background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.22)}
 .auth-dialog h2{font-size:19px;margin:0 0 7px}.auth-dialog p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 18px}
