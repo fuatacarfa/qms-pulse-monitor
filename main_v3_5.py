@@ -46,10 +46,10 @@ def redact_sensitive_text(value, limit=500):
     if value is None:
         return None
     text = str(value)
-    text = re.sub(r"https?://[^\\s<>'\"\\])},]+", "[RPC URL redacted]", text, flags=re.IGNORECASE)
+    text = re.sub(r"https?://[^\s\"'<>]+", "[RPC URL redacted]", text, flags=re.IGNORECASE)
     text = re.sub(
-        r"(?i)\\b(api[_-]?key|access[_-]?token|token|secret|password|authorization)\\b(\\s*[:=]\\s*)([^&\\s,;]+)",
-        r"\\1\\2[REDACTED]",
+        r"(?i)\b(api[_-]?key|access[_-]?token|token|secret|password|authorization)\b(\s*[:=]\s*)([^&\s,;]+)",
+        r"\1\2[REDACTED]",
         text,
     )
     return text[:limit]
@@ -57,7 +57,7 @@ def redact_sensitive_text(value, limit=500):
 
 def safe_csv_cell(value):
     """Prevent spreadsheet formula execution from user-controlled text fields."""
-    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\\t", "\\r")):
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@")):
         return "'" + value
     return value
 
