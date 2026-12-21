@@ -1,0 +1,766 @@
+from fastapi import FastAPI, HTTPException
+from fastapi.responses import HTMLResponse, StreamingResponse
+from contextlib import asynccontextmanager
+from urllib.parse import urlparse
+import requests
+import sqlite3
+import threading
+import time
+import statistics
+import csv
+import io
+import json
+from datetime import datetime, timezone, timedelta
+
+DB = "qms_pulse_v3.db"
+EXPECTED_CHAIN = 19480
+stop_event = threading.Event()
+worker = None
+worker_lock = threading.Lock()
+monitor_started_at = None
+last_cycle_at = None
+last_success_at = None
+last_error = None
+consecutive_failures = 0
+runtime_lock = threading.Lock()
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat()
+
+
+def rpc_post(url, payload, timeout=10, attempts=3):
+    """Retry transient transport/HTTP failures with bounded exponential backoff."""
+    last_exc = None
+    for attempt in range(attempts):
+        try:
+            response = requests.post(url, json=payload, timeout=timeout,
+                                     headers={"Content-Type": "application/json"})
+            response.raise_for_status()
+            data = response.json()
+            if "error" in data:
+                raise Exception(str(data["error"]))
+            return data
+        except (requests.RequestException, ValueError) as exc:
+            last_exc = exc
+            if attempt + 1 < attempts:
+                time.sleep(0.5 * (2 ** attempt))
+    raise last_exc
+
+
+def connect_db():
+    db = sqlite3.connect(DB, timeout=10)
+    db.row_factory = sqlite3.Row
+    return db
+
+
+def init_db():
+    with connect_db() as db:
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS endpoints (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            url TEXT NOT NULL UNIQUE,
+            active INTEGER DEFAULT 1
+        )
+        """)
+
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS measurements (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            endpoint_id INTEGER,
+            checked_at TEXT,
+            online INTEGER,
+            latency_ms REAL,
+            block_height INTEGER,
+            chain_id INTEGER,
+            error TEXT
+        )
+        """)
+
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS block_observations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            endpoint_id INTEGER NOT NULL,
+            block_height INTEGER NOT NULL,
+            block_timestamp INTEGER NOT NULL,
+            observed_at TEXT NOT NULL,
+            UNIQUE(endpoint_id, block_height)
+        )
+        """)
+
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS finality_observations (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            endpoint_id INTEGER NOT NULL,
+            observed_at TEXT NOT NULL,
+            latest_height INTEGER NOT NULL,
+            finalized_height INTEGER NOT NULL,
+            latest_timestamp INTEGER,
+            finalized_timestamp INTEGER,
+            lag_blocks INTEGER NOT NULL,
+            lag_seconds REAL,
+            UNIQUE(endpoint_id, observed_at)
+        )
+        """)
+
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS block_times (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            endpoint_id INTEGER NOT NULL,
+            from_block INTEGER NOT NULL,
+            to_block INTEGER NOT NULL,
+            interval_seconds REAL NOT NULL,
+            measured_at TEXT NOT NULL,
+            UNIQUE(endpoint_id, to_block)
+        )
+        """)
+
+        db.execute("""
+        INSERT OR IGNORE INTO endpoints (name, url)
+        VALUES (?, ?)
+        """, ("QMS Testnet", "https://rpc.testnet.qms.finance"))
+
+        db.commit()
+
+
+def rpc_call(url, method):
+    payload = {
+        "jsonrpc": "2.0",
+        "method": method,
+        "params": [],
+        "id": 1
+    }
+
+    start = time.perf_counter()
+
+    data = rpc_post(url, payload, timeout=10, attempts=3)
+    latency = (time.perf_counter() - start) * 1000
+    return data["result"], round(latency, 2)
+
+
+def rpc_call_with_params(url, method, params):
+    payload = {"jsonrpc": "2.0", "method": method, "params": params, "id": 2}
+    data = rpc_post(url, payload, timeout=10, attempts=3)
+    return data["result"]
+
+
+def record_block_time(endpoint, block_height):
+    # Use the block's own timestamp, not the local polling interval.
+    block_hex = hex(block_height)
+    block = rpc_call_with_params(endpoint["url"], "eth_getBlockByNumber", [block_hex, False])
+    if not block or not block.get("timestamp"):
+        return
+    block_timestamp = int(block["timestamp"], 16)
+    observed_at = datetime.now(timezone.utc).isoformat()
+    with connect_db() as db:
+        previous = db.execute(
+            "SELECT block_height, block_timestamp FROM block_observations "
+            "WHERE endpoint_id=? ORDER BY block_height DESC LIMIT 1",
+            (endpoint["id"],)
+        ).fetchone()
+        db.execute(
+            "INSERT OR IGNORE INTO block_observations "
+            "(endpoint_id, block_height, block_timestamp, observed_at) VALUES (?, ?, ?, ?)",
+            (endpoint["id"], block_height, block_timestamp, observed_at)
+        )
+        # Only calculate an interval when two directly consecutive blocks were observed.
+        if previous and block_height == previous["block_height"] + 1:
+            interval = block_timestamp - previous["block_timestamp"]
+            if interval > 0:
+                db.execute(
+                    "INSERT OR IGNORE INTO block_times "
+                    "(endpoint_id, from_block, to_block, interval_seconds, measured_at) "
+                    "VALUES (?, ?, ?, ?, ?)",
+                    (endpoint["id"], previous["block_height"], block_height, interval, observed_at)
+                )
+        db.commit()
+
+
+
+def record_finality(endpoint, latest_height):
+    """Sample QMS latest/finalized heads through standard Ethereum JSON-RPC tags."""
+    latest = rpc_call_with_params(endpoint["url"], "eth_getBlockByNumber", ["latest", False])
+    finalized = rpc_call_with_params(endpoint["url"], "eth_getBlockByNumber", ["finalized", False])
+    if not latest or not finalized or not latest.get("number") or not finalized.get("number"):
+        raise Exception("RPC returned an empty latest/finalized block")
+
+    latest_number = int(latest["number"], 16)
+    finalized_number = int(finalized["number"], 16)
+    if finalized_number > latest_number:
+        raise Exception("Finalized head is ahead of latest head")
+
+    latest_ts = int(latest["timestamp"], 16) if latest.get("timestamp") else None
+    finalized_ts = int(finalized["timestamp"], 16) if finalized.get("timestamp") else None
+    lag_seconds = (latest_ts - finalized_ts) if latest_ts is not None and finalized_ts is not None else None
+    if lag_seconds is not None and lag_seconds < 0:
+        lag_seconds = None
+
+    observed_at = datetime.now(timezone.utc).isoformat()
+    with connect_db() as db:
+        db.execute("""INSERT INTO finality_observations
+            (endpoint_id, observed_at, latest_height, finalized_height,
+             latest_timestamp, finalized_timestamp, lag_blocks, lag_seconds)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
+            (endpoint["id"], observed_at, latest_number, finalized_number,
+             latest_ts, finalized_ts, latest_number-finalized_number, lag_seconds))
+        db.commit()
+
+
+def test_endpoint(endpoint):
+    checked = datetime.now(timezone.utc).isoformat()
+
+    try:
+        chain, t1 = rpc_call(endpoint["url"], "eth_chainId")
+        block, t2 = rpc_call(endpoint["url"], "eth_blockNumber")
+
+        chain_id = int(chain, 16)
+        block_height = int(block, 16)
+
+        if chain_id != EXPECTED_CHAIN:
+            raise Exception(f"Wrong Chain ID: {chain_id}")
+
+        return (
+            endpoint["id"], checked, 1,
+            round((t1 + t2) / 2, 2),
+            block_height, chain_id, None
+        )
+
+    except Exception as error:
+        return (
+            endpoint["id"], checked, 0,
+            None, None, None, str(error)[:500]
+        )
+
+
+def monitor_loop():
+    global last_cycle_at, last_success_at, last_error, consecutive_failures
+    while not stop_event.is_set():
+        cycle_had_success = False
+        try:
+            with connect_db() as db:
+                endpoints = [dict(row) for row in db.execute(
+                    "SELECT * FROM endpoints WHERE active=1").fetchall()]
+            for endpoint in endpoints:
+                if stop_event.is_set():
+                    break
+                result = test_endpoint(endpoint)
+                with connect_db() as db:
+                    db.execute("""INSERT INTO measurements
+                        (endpoint_id, checked_at, online, latency_ms, block_height, chain_id, error)
+                        VALUES (?, ?, ?, ?, ?, ?, ?)""", result)
+                    db.commit()
+                if result[2] == 1 and result[4] is not None:
+                    cycle_had_success = True
+                    try:
+                        record_block_time(endpoint, result[4])
+                        record_finality(endpoint, result[4])
+                    except Exception as exc:
+                        with runtime_lock:
+                            last_error = f"Supplementary block/finality collection: {str(exc)[:300]}"
+                elif result[6]:
+                    with runtime_lock:
+                        last_error = str(result[6])[:300]
+            with runtime_lock:
+                last_cycle_at = utc_now()
+                if cycle_had_success:
+                    last_success_at = last_cycle_at
+                    consecutive_failures = 0
+                elif endpoints:
+                    consecutive_failures += 1
+        except Exception as exc:
+            with runtime_lock:
+                last_cycle_at = utc_now()
+                last_error = str(exc)[:300]
+                consecutive_failures += 1
+        stop_event.wait(10)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    init_db()
+    yield
+    stop_event.set()
+
+
+app = FastAPI(title="QMS Pulse V3.5 Reliability", lifespan=lifespan)
+
+
+@app.get("/api/endpoints")
+def list_endpoints():
+    with connect_db() as db:
+        rows = db.execute("""
+        SELECT e.*,
+        (SELECT online FROM measurements m
+         WHERE m.endpoint_id=e.id ORDER BY m.id DESC LIMIT 1) AS online,
+        (SELECT latency_ms FROM measurements m
+         WHERE m.endpoint_id=e.id ORDER BY m.id DESC LIMIT 1) AS latency,
+        (SELECT block_height FROM measurements m
+         WHERE m.endpoint_id=e.id ORDER BY m.id DESC LIMIT 1) AS block
+        FROM endpoints e ORDER BY e.id
+        """).fetchall()
+
+    return [dict(row) for row in rows]
+
+
+@app.post("/api/endpoints")
+def add_endpoint(data: dict):
+    name = str(data.get("name", "")).strip()
+    url = str(data.get("url", "")).strip()
+
+    parsed = urlparse(url)
+
+    if not name or not url:
+        raise HTTPException(400, "Name and URL are required")
+
+    if parsed.scheme != "https" or not parsed.hostname:
+        raise HTTPException(400, "Use a valid HTTPS RPC URL")
+
+    try:
+        with connect_db() as db:
+            cursor = db.execute(
+                "INSERT INTO endpoints (name, url) VALUES (?, ?)",
+                (name, url)
+            )
+            db.commit()
+            return {"success": True, "id": cursor.lastrowid}
+
+    except sqlite3.IntegrityError:
+        raise HTTPException(409, "This endpoint already exists")
+
+
+@app.delete("/api/endpoints/{endpoint_id}")
+def delete_endpoint(endpoint_id: int):
+    with connect_db() as db:
+        db.execute("DELETE FROM measurements WHERE endpoint_id=?", (endpoint_id,))
+        db.execute("DELETE FROM block_times WHERE endpoint_id=?", (endpoint_id,))
+        db.execute("DELETE FROM block_observations WHERE endpoint_id=?", (endpoint_id,))
+        db.execute("DELETE FROM finality_observations WHERE endpoint_id=?", (endpoint_id,))
+        cursor = db.execute(
+            "DELETE FROM endpoints WHERE id=?",
+            (endpoint_id,)
+        )
+        db.commit()
+
+        if cursor.rowcount == 0:
+            raise HTTPException(404, "Endpoint not found")
+
+    return {"success": True}
+
+
+@app.post("/api/benchmark/start")
+def start_benchmark():
+    global worker, monitor_started_at, last_cycle_at, last_error, consecutive_failures
+
+    with worker_lock:
+        if worker and worker.is_alive():
+            return {"running": True, "message": "Already running"}
+
+        stop_event.clear()
+        with runtime_lock:
+            monitor_started_at = utc_now()
+            last_cycle_at = None
+            last_error = None
+            consecutive_failures = 0
+        worker = threading.Thread(
+            target=monitor_loop,
+            daemon=True
+        )
+        worker.start()
+
+    return {"running": True, "message": "Benchmark started"}
+
+
+@app.post("/api/benchmark/stop")
+def stop_benchmark():
+    stop_event.set()
+    return {"running": False, "message": "Stop requested"}
+
+
+@app.get("/api/benchmark/status")
+def benchmark_status():
+    return {
+        "running": bool(worker and worker.is_alive())
+    }
+
+
+@app.get("/api/reliability")
+def reliability_status():
+    running = bool(worker and worker.is_alive() and not stop_event.is_set())
+    with runtime_lock:
+        started = monitor_started_at
+        last_cycle = last_cycle_at
+        last_success = last_success_at
+        error = last_error
+        failures = consecutive_failures
+    with connect_db() as db:
+        latest = db.execute("SELECT checked_at FROM measurements ORDER BY id DESC LIMIT 1").fetchone()
+        total = db.execute("SELECT COUNT(*) FROM measurements").fetchone()[0]
+        failed = db.execute("SELECT COUNT(*) FROM measurements WHERE online=0 ORDER BY id DESC LIMIT 100").fetchone()[0]
+    latest_db_check = latest["checked_at"] if latest else None
+    age_seconds = None
+    if latest_db_check:
+        try:
+            age_seconds = max(0, round((datetime.now(timezone.utc) - datetime.fromisoformat(latest_db_check)).total_seconds(), 1))
+        except ValueError:
+            pass
+    return {
+        "monitoring_active": running,
+        "monitor_started_at": started,
+        "last_cycle_at": last_cycle,
+        "last_success_at": last_success,
+        "last_persisted_check_at": latest_db_check,
+        "seconds_since_last_check": age_seconds,
+        "consecutive_failed_cycles": failures,
+        "last_error": error,
+        "stored_measurements": total,
+        "sampling_interval_seconds": 10,
+        "retry_policy": {"attempts": 3, "backoff_seconds": [0.5, 1.0]},
+        "note": "Process uptime is measured only from the current monitoring session; historical availability is derived from persisted checks."
+    }
+
+
+@app.get("/api/stats")
+def stats():
+    with connect_db() as db:
+        rows = db.execute("""
+        SELECT online, latency_ms FROM measurements
+        ORDER BY id DESC LIMIT 500
+        """).fetchall()
+
+    total = len(rows)
+    successful = [r for r in rows if r["online"]]
+    values = sorted(
+        r["latency_ms"] for r in successful
+        if r["latency_ms"] is not None
+    )
+
+    p95 = None
+    median = None
+    average = None
+
+    if values:
+        p95 = values[max(0, int(len(values) * 0.95 + 0.999999)-1)]
+        median = round(statistics.median(values), 2)
+        average = round(statistics.mean(values), 2)
+
+    return {
+        "total_checks": total,
+        "successful": len(successful),
+        "failed": total - len(successful),
+        "average_ms": average,
+        "median_ms": median,
+        "p95_ms": p95
+    }
+
+
+@app.get("/api/block-times")
+def block_time_stats():
+    with connect_db() as db:
+        rows = db.execute("""
+            SELECT bt.interval_seconds, bt.to_block, e.name AS endpoint_name
+            FROM block_times bt JOIN endpoints e ON e.id=bt.endpoint_id
+            ORDER BY bt.id DESC LIMIT 500
+        """).fetchall()
+    values = sorted(float(row["interval_seconds"]) for row in rows)
+    if not values:
+        return {"samples": 0, "average_seconds": None, "median_seconds": None,
+                "p95_seconds": None, "delayed_blocks": 0, "target_seconds": 10.0}
+    p95 = values[max(0, int(len(values) * 0.95 + 0.999999) - 1)]
+    return {"samples": len(values),
+            "average_seconds": round(statistics.mean(values), 2),
+            "median_seconds": round(statistics.median(values), 2),
+            "p95_seconds": round(p95, 2),
+            "delayed_blocks": sum(1 for value in values if value > 10),
+            "target_seconds": 10.0}
+
+
+@app.get("/api/finality")
+def finality_stats():
+    with connect_db() as db:
+        latest = db.execute("""SELECT f.*, e.name AS endpoint_name
+            FROM finality_observations f JOIN endpoints e ON e.id=f.endpoint_id
+            ORDER BY f.id DESC LIMIT 1""").fetchone()
+        samples = db.execute("SELECT COUNT(*) AS n FROM finality_observations").fetchone()["n"]
+        history = db.execute("""SELECT lag_blocks, lag_seconds FROM finality_observations
+            ORDER BY id DESC LIMIT 100""").fetchall()
+    if not latest:
+        return {"supported": None, "samples": samples, "message": "Waiting for first finalized-head sample"}
+    lag_values = [r["lag_seconds"] for r in history if r["lag_seconds"] is not None]
+    return {
+        "supported": True,
+        "samples": samples,
+        "endpoint_name": latest["endpoint_name"],
+        "observed_at": latest["observed_at"],
+        "latest_height": latest["latest_height"],
+        "finalized_height": latest["finalized_height"],
+        "lag_blocks": latest["lag_blocks"],
+        "lag_seconds": latest["lag_seconds"],
+        "average_lag_seconds": round(statistics.mean(lag_values), 2) if lag_values else None,
+        "max_lag_seconds": round(max(lag_values), 2) if lag_values else None
+    }
+
+
+@app.get("/api/intelligence")
+def intelligence():
+    """Return bounded histories and transparent rule-based anomaly flags."""
+    with connect_db() as db:
+        blocks = db.execute("""SELECT measured_at, from_block, to_block, interval_seconds
+            FROM block_times ORDER BY id DESC LIMIT 120""").fetchall()
+        finality = db.execute("""SELECT observed_at, latest_height, finalized_height,
+            lag_blocks, lag_seconds FROM finality_observations
+            ORDER BY id DESC LIMIT 120""").fetchall()
+        rpc = db.execute("""SELECT checked_at, online, latency_ms FROM measurements
+            ORDER BY id DESC LIMIT 120""").fetchall()
+    blocks = list(reversed([dict(r) for r in blocks]))
+    finality = list(reversed([dict(r) for r in finality]))
+    rpc = list(reversed([dict(r) for r in rpc]))
+    anomalies = []
+    for r in blocks:
+        if r["interval_seconds"] > 20:
+            anomalies.append({"type":"block_interval", "severity":"warning",
+                "timestamp":r["measured_at"], "message":f"Block interval {r['interval_seconds']:.0f}s exceeded 20s (blocks {r['from_block']} → {r['to_block']})."})
+    for r in finality:
+        if r["lag_blocks"] >= 5:
+            anomalies.append({"type":"finality_lag", "severity":"warning",
+                "timestamp":r["observed_at"], "message":f"Finality lag reached {r['lag_blocks']} blocks."})
+        if r["lag_seconds"] is not None and r["lag_seconds"] >= 40:
+            anomalies.append({"type":"timestamp_gap", "severity":"warning",
+                "timestamp":r["observed_at"], "message":f"Latest/finalized timestamp gap reached {r['lag_seconds']:.0f}s; this is not wall-clock finalization time."})
+    for r in rpc:
+        if not r["online"]:
+            anomalies.append({"type":"rpc_failure", "severity":"error",
+                "timestamp":r["checked_at"], "message":"RPC check failed."})
+        elif r["latency_ms"] is not None and r["latency_ms"] >= 500:
+            anomalies.append({"type":"rpc_latency", "severity":"warning",
+                "timestamp":r["checked_at"], "message":f"RPC latency reached {r['latency_ms']:.1f}ms."})
+    anomalies.sort(key=lambda x:x["timestamp"], reverse=True)
+    return {"block_history":blocks, "finality_history":finality,
+            "anomalies":anomalies[:50], "rules":{
+                "block_interval_warning_seconds":20,
+                "finality_lag_warning_blocks":5,
+                "timestamp_gap_warning_seconds":40,
+                "rpc_latency_warning_ms":500}}
+
+
+@app.get("/api/report")
+def network_health_report():
+    """A reproducible snapshot report; thresholds are heuristic, not protocol verdicts."""
+    with connect_db() as db:
+        checks = db.execute("SELECT online, latency_ms FROM measurements ORDER BY id DESC LIMIT 500").fetchall()
+        blocks = db.execute("SELECT interval_seconds FROM block_times ORDER BY id DESC LIMIT 500").fetchall()
+        finals = db.execute("SELECT lag_blocks, lag_seconds FROM finality_observations ORDER BY id DESC LIMIT 500").fetchall()
+    good = [r["latency_ms"] for r in checks if r["online"] and r["latency_ms"] is not None]
+    intervals = [float(r["interval_seconds"]) for r in blocks]
+    gaps = [float(r["lag_seconds"]) for r in finals if r["lag_seconds"] is not None]
+    ordered = sorted(good)
+    p95 = ordered[max(0, int(len(ordered)*.95 + .999999)-1)] if ordered else None
+    return {"generated_at":datetime.now(timezone.utc).isoformat(),
+        "window":"latest up to 500 records per measurement type",
+        "rpc":{"checks":len(checks),"successful":sum(1 for r in checks if r["online"]),
+               "failed":sum(1 for r in checks if not r["online"]),
+               "average_latency_ms":round(statistics.mean(good),2) if good else None,
+               "p95_latency_ms":round(p95,2) if p95 is not None else None},
+        "block_production":{"samples":len(intervals),
+            "average_interval_seconds":round(statistics.mean(intervals),2) if intervals else None,
+            "over_10_seconds":sum(1 for x in intervals if x>10),
+            "over_20_seconds":sum(1 for x in intervals if x>20)},
+        "finality":{"samples":len(finals),
+            "latest_lag_blocks":finals[-1]["lag_blocks"] if finals else None,
+            "average_timestamp_gap_seconds":round(statistics.mean(gaps),2) if gaps else None,
+            "max_timestamp_gap_seconds":max(gaps) if gaps else None,
+            "interpretation":"Timestamp gap is the difference between latest and finalized on-chain timestamps, not measured wall-clock finalization duration."}}
+
+
+@app.get("/api/integrity")
+def data_integrity():
+    """Read-only integrity checks. Unobserved block heights are not labelled missing."""
+    with connect_db() as db:
+        duplicate_rpc = db.execute("""SELECT COUNT(*) FROM (
+            SELECT endpoint_id, checked_at, COUNT(*) n FROM measurements
+            GROUP BY endpoint_id, checked_at HAVING n > 1)""").fetchone()[0]
+        duplicate_blocks = db.execute("""SELECT COUNT(*) FROM (
+            SELECT endpoint_id, block_height, COUNT(*) n FROM block_observations
+            GROUP BY endpoint_id, block_height HAVING n > 1)""").fetchone()[0]
+        duplicate_intervals = db.execute("""SELECT COUNT(*) FROM (
+            SELECT endpoint_id, to_block, COUNT(*) n FROM block_times
+            GROUP BY endpoint_id, to_block HAVING n > 1)""").fetchone()[0]
+        invalid_intervals = db.execute("SELECT COUNT(*) FROM block_times WHERE interval_seconds <= 0").fetchone()[0]
+        orphan_measurements = db.execute("""SELECT COUNT(*) FROM measurements m
+            LEFT JOIN endpoints e ON e.id=m.endpoint_id WHERE e.id IS NULL""").fetchone()[0]
+        orphan_blocks = db.execute("""SELECT COUNT(*) FROM block_observations b
+            LEFT JOIN endpoints e ON e.id=b.endpoint_id WHERE e.id IS NULL""").fetchone()[0]
+        timestamp_regressions = db.execute("""SELECT COUNT(*) FROM (
+            SELECT endpoint_id, block_height, block_timestamp,
+            LAG(block_timestamp) OVER (PARTITION BY endpoint_id ORDER BY block_height) prev_ts
+            FROM block_observations) WHERE prev_ts IS NOT NULL AND block_timestamp <= prev_ts""").fetchone()[0]
+        skipped_heights = db.execute("""SELECT COUNT(*) FROM (
+            SELECT endpoint_id, block_height,
+            LAG(block_height) OVER (PARTITION BY endpoint_id ORDER BY block_height) prev_height
+            FROM block_observations) WHERE prev_height IS NOT NULL AND block_height > prev_height + 1""").fetchone()[0]
+        totals = {
+            "rpc_measurements": db.execute("SELECT COUNT(*) FROM measurements").fetchone()[0],
+            "block_observations": db.execute("SELECT COUNT(*) FROM block_observations").fetchone()[0],
+            "block_intervals": db.execute("SELECT COUNT(*) FROM block_times").fetchone()[0],
+            "finality_observations": db.execute("SELECT COUNT(*) FROM finality_observations").fetchone()[0]
+        }
+    checks = [
+        {"name":"Duplicate RPC checks", "count":duplicate_rpc, "status":"warning" if duplicate_rpc else "pass"},
+        {"name":"Duplicate block observations", "count":duplicate_blocks, "status":"warning" if duplicate_blocks else "pass"},
+        {"name":"Duplicate block intervals", "count":duplicate_intervals, "status":"warning" if duplicate_intervals else "pass"},
+        {"name":"Non-positive block intervals", "count":invalid_intervals, "status":"error" if invalid_intervals else "pass"},
+        {"name":"Block timestamp regressions", "count":timestamp_regressions, "status":"error" if timestamp_regressions else "pass"},
+        {"name":"Orphan RPC measurements", "count":orphan_measurements, "status":"error" if orphan_measurements else "pass"},
+        {"name":"Orphan block observations", "count":orphan_blocks, "status":"error" if orphan_blocks else "pass"},
+        {"name":"Gaps between observed block heights", "count":skipped_heights, "status":"info" if skipped_heights else "pass",
+         "note":"These are unobserved heights between sampled blocks, not proof that blocks are missing from the chain."}
+    ]
+    return {"generated_at":datetime.now(timezone.utc).isoformat(), "totals":totals,
+            "checks":checks,
+            "summary":"Read-only checks on locally stored records. Sampling gaps are not treated as missing chain blocks."}
+
+
+@app.get("/api/export")
+def export_csv():
+    """Export RPC checks and block-time evidence in one auditable CSV."""
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow([
+        "Record type", "Endpoint ID", "Endpoint name", "Timestamp",
+        "Online", "Latency ms", "Block height", "Chain ID", "Error",
+        "From block", "To block", "Block timestamp (Unix)",
+        "Block interval seconds", "Observed at", "Latest height",
+        "Finalized height", "Finality lag blocks", "Finality lag seconds"
+    ])
+
+    with connect_db() as db:
+        measurements = db.execute("""
+            SELECT m.endpoint_id, e.name AS endpoint_name, m.checked_at,
+                   m.online, m.latency_ms, m.block_height, m.chain_id, m.error
+            FROM measurements m
+            LEFT JOIN endpoints e ON e.id=m.endpoint_id
+            ORDER BY m.id
+        """).fetchall()
+        observations = db.execute("""
+            SELECT b.endpoint_id, e.name AS endpoint_name, b.block_height,
+                   b.block_timestamp, b.observed_at
+            FROM block_observations b
+            LEFT JOIN endpoints e ON e.id=b.endpoint_id
+            ORDER BY b.id
+        """).fetchall()
+        finality_rows = db.execute("""SELECT f.*, e.name AS endpoint_name
+            FROM finality_observations f LEFT JOIN endpoints e ON e.id=f.endpoint_id
+            ORDER BY f.id""").fetchall()
+        intervals = db.execute("""
+            SELECT bt.endpoint_id, e.name AS endpoint_name, bt.from_block,
+                   bt.to_block, bt.interval_seconds, bt.measured_at
+            FROM block_times bt
+            LEFT JOIN endpoints e ON e.id=bt.endpoint_id
+            ORDER BY bt.id
+        """).fetchall()
+
+    for row in measurements:
+        writer.writerow([
+            "rpc_check", row["endpoint_id"], row["endpoint_name"],
+            row["checked_at"], row["online"], row["latency_ms"],
+            row["block_height"], row["chain_id"], row["error"],
+            "", "", "", "", "", "", "", ""
+        ])
+
+    for row in observations:
+        writer.writerow([
+            "block_observation", row["endpoint_id"], row["endpoint_name"],
+            "", "", "", row["block_height"], "", "", "", "",
+            row["block_timestamp"], "", row["observed_at"], "", "", "", ""
+        ])
+
+    for row in intervals:
+        writer.writerow([
+            "block_interval", row["endpoint_id"], row["endpoint_name"],
+            row["measured_at"], "", "", "", "", "",
+            row["from_block"], row["to_block"], "",
+            row["interval_seconds"], row["measured_at"], "", "", "", ""
+        ])
+
+    for row in finality_rows:
+        writer.writerow([
+            "finality_snapshot", row["endpoint_id"], row["endpoint_name"],
+            row["observed_at"], "", "", "", "", "", "", "", "", "",
+            row["observed_at"], row["latest_height"], row["finalized_height"],
+            row["lag_blocks"], row["lag_seconds"]
+        ])
+
+    output.seek(0)
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition":
+                 "attachment; filename=qms_pulse_full_export.csv"}
+    )
+
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard():
+    return """
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QMS Pulse V3.5</title>
+<style>
+:root{--bg:#f5f6f7;--surface:#fff;--ink:#111315;--muted:#70757b;--line:#e3e5e8;--soft:#f0f1f2;--good:#16794b;--bad:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
+main{max-width:1180px;margin:auto;padding:34px 28px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:24px}
+.logo{font-size:27px;font-weight:800;letter-spacing:1.5px}.logo span{font-weight:400}.muted{color:var(--muted);font-size:13px;margin-top:7px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:8px 12px;font-size:12px;color:var(--muted);background:#fff}
+.section{font-size:11px;font-weight:700;letter-spacing:1.7px;color:#62676d;margin:30px 0 12px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 2px 8px rgba(0,0,0,.025)}
+.actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.status{margin-right:auto;color:var(--muted);font-size:13px}
+button,.export{border:1px solid var(--ink);border-radius:7px;padding:10px 14px;background:var(--ink);color:#fff;font-weight:650;cursor:pointer;text-decoration:none;font-size:13px}
+button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--line)}button.danger{background:#fff;color:var(--bad);border-color:#e5c7c4}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{min-height:112px}.label{font-size:10px;letter-spacing:1.3px;color:var(--muted);font-weight:700}.value{font-size:27px;font-weight:750;letter-spacing:-.6px;margin-top:17px}.sub{font-size:11px;color:var(--muted);margin-top:5px}
+.form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px}input{background:#fff;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--ink);min-width:0}
+.endpoint{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:15px 0}.endpoint small{display:block;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.good{color:var(--good)}.bad{color:var(--bad)}
+.note{font-size:12px;color:var(--muted);line-height:1.6}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:760px){main{padding:22px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.form{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
+@media(max-width:420px){.grid{grid-template-columns:1fr}.value{font-size:24px}}
+</style></head><body><main>
+<header><div><div class="logo">QMS <span>PULSE</span></div><div class="muted">Network observability · Testnet 2</div></div><div class="pill" id="connection">SYSTEM READY</div></header>
+<div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
+<div class="section">RPC PERFORMANCE</div><div class="grid">
+<div class="card metric"><div class="label">TOTAL CHECKS</div><div class="value" id="checks">--</div></div><div class="card metric"><div class="label">AVERAGE LATENCY</div><div class="value" id="average">--</div></div><div class="card metric"><div class="label">MEDIAN LATENCY</div><div class="value" id="median">--</div></div><div class="card metric"><div class="label">P95 LATENCY</div><div class="value" id="p95">--</div></div><div class="card metric"><div class="label">SUCCESSFUL</div><div class="value" id="success">--</div></div><div class="card metric"><div class="label">FAILED</div><div class="value" id="failed">--</div></div></div>
+<div class="section">BLOCK PRODUCTION</div><div class="grid">
+<div class="card metric"><div class="label">AVERAGE BLOCK TIME</div><div class="value" id="blockAverage">--</div><div class="sub">Consecutive block timestamps</div></div><div class="card metric"><div class="label">MEDIAN BLOCK TIME</div><div class="value" id="blockMedian">--</div></div><div class="card metric"><div class="label">P95 BLOCK TIME</div><div class="value" id="blockP95">--</div></div><div class="card metric"><div class="label">DELAYED INTERVALS (&gt;10s)</div><div class="value" id="delayedBlocks">--</div></div><div class="card metric"><div class="label">VALID INTERVALS</div><div class="value" id="blockSamples">--</div></div><div class="card metric"><div class="label">TARGET</div><div class="value">10 sec</div></div></div>
+<div class="section">FINALITY INTELLIGENCE</div><div class="grid">
+<div class="card metric"><div class="label">LATEST BLOCK</div><div class="value" id="latestHeight">--</div></div><div class="card metric"><div class="label">FINALIZED BLOCK</div><div class="value" id="finalizedHeight">--</div></div><div class="card metric"><div class="label">FINALITY LAG</div><div class="value" id="lagBlocks">--</div><div class="sub">Blocks behind latest</div></div><div class="card metric"><div class="label">TIMESTAMP GAP</div><div class="value" id="lagSeconds">--</div><div class="sub">Latest timestamp minus finalized timestamp</div></div><div class="card metric"><div class="label">FINALITY SAMPLES</div><div class="value" id="finalitySamples">--</div></div><div class="card metric"><div class="label">MAX TIMESTAMP GAP</div><div class="value" id="maxLag">--</div></div></div>
+<div class="section">NETWORK INTELLIGENCE · HISTORY</div>
+<div class="two">
+<div class="card"><div class="label">BLOCK INTERVAL HISTORY · LAST 120 SAMPLES</div><svg id="blockChart" viewBox="0 0 600 180" role="img" aria-label="Block interval history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for block interval samples</text></svg><div class="note">Rule-based warning threshold: intervals above 20 seconds.</div></div>
+<div class="card"><div class="label">FINALITY TIMESTAMP GAP · LAST 120 SAMPLES</div><svg id="finalityChart" viewBox="0 0 600 180" role="img" aria-label="Finality timestamp gap history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for finality samples</text></svg><div class="note">Timestamp gap is not exact wall-clock finalization duration.</div></div>
+</div>
+<div class="section">ANOMALY DETECTION</div><div class="card"><div class="note" style="margin-bottom:12px">Transparent heuristic flags · not protocol-level fault diagnosis</div><div id="anomalies" class="note">Loading anomaly checks…</div></div>
+<div class="section">DATA INTEGRITY</div><div class="card"><div class="actions"><div class="status">Read-only database consistency checks</div><button class="secondary" onclick="downloadIntegrity()">Download integrity JSON</button></div><pre id="integrity" class="note" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px">Running integrity checks…</pre></div>
+<div class="section">NETWORK HEALTH REPORT</div><div class="card"><div class="actions"><div class="status">Latest up to 500 records per measurement type</div><button class="secondary" onclick="downloadReport()">Download JSON report</button></div><pre id="report" class="note" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px">Generating report…</pre></div>
+<div class="section">RPC ENDPOINTS</div><div class="card"><form class="form" id="endpointForm"><input id="name" placeholder="Endpoint name" required><input id="url" type="url" placeholder="https://your-rpc-endpoint" required><button type="submit">Add endpoint</button></form><div id="endpoints"></div></div>
+<div class="section">MONITORING RELIABILITY</div><div class="card"><div class="grid"><div><div class="label">MONITORING STATUS</div><div class="value" id="relStatus">--</div></div><div><div class="label">LAST PERSISTED CHECK</div><div class="value" id="relAge">--</div></div><div><div class="label">CONSECUTIVE FAILED CYCLES</div><div class="value" id="relFailures">--</div></div></div><div class="note" id="relNote" style="margin-top:12px">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div></div>
+<div class="section">MEASUREMENT NOTES</div><div class="card note">Finality is read from the standard eth_getBlockByNumber RPC tag "finalized". Finality lag is the difference between latest and finalized block heights. Timestamp gap is the difference between those blocks' on-chain timestamps; it is not the exact wall-clock finalization duration. QMS documents that "safe" and "finalized" both return the latest finalized block on Testnet 2. Data is sampled every 10 seconds while monitoring is active.</div>
+</main><script>
+async function api(url,options={}){const r=await fetch(url,options);const d=await r.json();if(!r.ok)throw new Error(d.detail||'Request failed');return d}
+function set(id,v){document.getElementById(id).textContent=v}
+async function control(a){try{await api('/api/benchmark/'+a,{method:'POST'});await refresh()}catch(e){alert(e.message)}}
+async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,url:url.value})});e.target.reset();await refresh()}catch(x){alert(x.message)}}
+async function removeEndpoint(id){if(!confirm('Delete this endpoint and its measurements?'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){alert(e.message)}}
+document.getElementById('endpointForm').addEventListener('submit',addEndpoint);
+function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function drawChart(id,values,threshold){const svg=document.getElementById(id);if(!values.length){svg.innerHTML='<text x="12" y="28" fill="#70757b" font-size="13">Waiting for samples</text>';return}const w=600,h=180,p=24,max=Math.max(threshold,...values,1)*1.12;const pts=values.map((v,i)=>`${p+(i/Math.max(1,values.length-1))*(w-2*p)},${h-p-(v/max)*(h-2*p)}`).join(' ');const y=h-p-(threshold/max)*(h-2*p);svg.innerHTML=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="#888" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke="#111315" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${p}" y="14" fill="#70757b" font-size="11">${max.toFixed(0)}s scale</text><text x="${w-p}" y="${y-5}" text-anchor="end" fill="#70757b" font-size="11">threshold ${threshold}s</text>`}
+async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
+async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
+async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability')]);set('connection','SYSTEM READY');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
+refresh();setInterval(refresh,5000);
+</script></body></html>
+"""
+
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="127.0.0.1", port=8000)
