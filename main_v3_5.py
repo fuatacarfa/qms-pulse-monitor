@@ -796,6 +796,175 @@ def intelligence():
                 "rpc_failure_streak_critical_checks":3}}
 
 
+
+@app.get("/api/events")
+def network_events():
+    """Build a recent event timeline from persisted observations; no synthetic samples are created."""
+    now = datetime.now(timezone.utc)
+    cutoff = now - timedelta(hours=24)
+
+    with connect_db() as db:
+        measurements = db.execute("""SELECT m.id, m.endpoint_id, m.checked_at, m.online,
+                m.latency_ms, COALESCE(e.name, 'RPC endpoint') AS endpoint_name
+            FROM measurements m LEFT JOIN endpoints e ON e.id=m.endpoint_id
+            ORDER BY m.id DESC LIMIT 10000""").fetchall()
+        blocks = db.execute("""SELECT bt.id, bt.measured_at, bt.from_block, bt.to_block,
+                bt.interval_seconds, COALESCE(e.name, 'RPC endpoint') AS endpoint_name
+            FROM block_times bt LEFT JOIN endpoints e ON e.id=bt.endpoint_id
+            ORDER BY bt.id DESC LIMIT 10000""").fetchall()
+        finality = db.execute("""SELECT f.id, f.observed_at, f.latest_height, f.finalized_height,
+                f.lag_blocks, f.lag_seconds, COALESCE(e.name, 'RPC endpoint') AS endpoint_name
+            FROM finality_observations f LEFT JOIN endpoints e ON e.id=f.endpoint_id
+            ORDER BY f.id DESC LIMIT 10000""").fetchall()
+
+    measurements = list(reversed([dict(row) for row in measurements]))
+    blocks = list(reversed([dict(row) for row in blocks]))
+    finality = list(reversed([dict(row) for row in finality]))
+    events = []
+
+    def parse_event_time(value):
+        try:
+            parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+            return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+        except (TypeError, ValueError):
+            return datetime.min.replace(tzinfo=timezone.utc)
+
+    def add_event(event_id, timestamp, category, severity, status, title, description):
+        if parse_event_time(timestamp) < cutoff:
+            return
+        events.append({
+            "id": str(event_id),
+            "timestamp": timestamp,
+            "category": category,
+            "severity": severity,
+            "status": status,
+            "title": title,
+            "description": description,
+        })
+
+    def elapsed_label(start, end):
+        seconds = max(0, int((parse_event_time(end) - parse_event_time(start)).total_seconds()))
+        if seconds < 60:
+            return f"{seconds}s"
+        minutes, remainder = divmod(seconds, 60)
+        if minutes < 60:
+            return f"{minutes}m {remainder}s"
+        hours, minutes = divmod(minutes, 60)
+        return f"{hours}h {minutes}m"
+
+    # Reuse the dashboard's adaptive latency rule.
+    recent_success = [
+        float(row["latency_ms"]) for row in reversed(measurements)
+        if row["online"] and row["latency_ms"] is not None
+    ][:120]
+    latency_baseline = statistics.median(recent_success) if recent_success else None
+    latency_threshold = max(500.0, latency_baseline * 2.5) if latency_baseline is not None else 500.0
+
+    rpc_state = {}
+    for row in measurements:
+        endpoint_id = row["endpoint_id"]
+        state = rpc_state.setdefault(endpoint_id, {
+            "failed": None, "failure_started": None, "latency_high": None
+        })
+        timestamp = row["checked_at"]
+        endpoint_name = row["endpoint_name"]
+        failed = not bool(row["online"])
+
+        if failed and state["failed"] is not True:
+            add_event(
+                f"rpc-down-{row['id']}", timestamp, "RPC", "error", "active",
+                "RPC became unavailable",
+                f"{endpoint_name} failed its RPC health check."
+            )
+            state["failure_started"] = timestamp
+        elif not failed and state["failed"] is True:
+            duration = elapsed_label(state["failure_started"], timestamp) if state["failure_started"] else "unknown"
+            add_event(
+                f"rpc-up-{row['id']}", timestamp, "RPC", "resolved", "resolved",
+                "RPC recovered",
+                f"{endpoint_name} responded successfully again. Observed outage window: {duration}."
+            )
+            state["failure_started"] = None
+        state["failed"] = failed
+
+        latency = row["latency_ms"]
+        high_latency = bool(
+            not failed and latency is not None and float(latency) >= latency_threshold
+        )
+        if high_latency and state["latency_high"] is not True:
+            add_event(
+                f"latency-high-{row['id']}", timestamp, "LATENCY", "warning", "active",
+                "RPC latency spike detected",
+                f"{endpoint_name} latency reached {float(latency):.1f} ms; adaptive warning threshold is {latency_threshold:.1f} ms."
+            )
+        elif not high_latency and state["latency_high"] is True and not failed:
+            add_event(
+                f"latency-normal-{row['id']}", timestamp, "LATENCY", "resolved", "resolved",
+                "RPC latency normalized",
+                f"{endpoint_name} latency returned below the {latency_threshold:.1f} ms warning threshold."
+            )
+        if not failed:
+            state["latency_high"] = high_latency
+
+    for row in blocks:
+        interval = float(row["interval_seconds"])
+        if interval > 20:
+            add_event(
+                f"block-slow-{row['id']}", row["measured_at"], "BLOCK PRODUCTION", "warning", "observed",
+                "Slow block interval observed",
+                f"{row['endpoint_name']} recorded {interval:.2f}s between blocks {row['from_block']} and {row['to_block']} (warning threshold: 20s)."
+            )
+
+    finality_state = {}
+    for row in finality:
+        endpoint_id = row["endpoint_id"] if "endpoint_id" in row else row["endpoint_name"]
+        state = finality_state.setdefault(endpoint_id, {"lag_high": None, "gap_high": None})
+        timestamp = row["observed_at"]
+        lag_high = int(row["lag_blocks"]) >= 5
+        gap = row["lag_seconds"]
+        gap_high = gap is not None and float(gap) >= 40
+
+        if lag_high and state["lag_high"] is not True:
+            add_event(
+                f"finality-lag-high-{row['id']}", timestamp, "FINALITY", "warning", "active",
+                "Finality lag elevated",
+                f"{row['endpoint_name']} reported {row['lag_blocks']} blocks between latest and finalized heads (warning threshold: 5 blocks)."
+            )
+        elif not lag_high and state["lag_high"] is True:
+            add_event(
+                f"finality-lag-normal-{row['id']}", timestamp, "FINALITY", "resolved", "resolved",
+                "Finality lag returned to normal",
+                f"{row['endpoint_name']} reported fewer than 5 blocks between latest and finalized heads."
+            )
+        state["lag_high"] = lag_high
+
+        if gap_high and state["gap_high"] is not True:
+            add_event(
+                f"timestamp-gap-high-{row['id']}", timestamp, "FINALITY", "warning", "active",
+                "Finalized timestamp gap elevated",
+                f"{row['endpoint_name']} reported a {float(gap):.1f}s on-chain timestamp gap (warning threshold: 40s; not wall-clock finalization time)."
+            )
+        elif not gap_high and state["gap_high"] is True:
+            add_event(
+                f"timestamp-gap-normal-{row['id']}", timestamp, "FINALITY", "resolved", "resolved",
+                "Finalized timestamp gap returned to normal",
+                f"{row['endpoint_name']} reported an on-chain timestamp gap below 40s."
+            )
+        state["gap_high"] = gap_high
+
+    events.sort(key=lambda item: parse_event_time(item["timestamp"]), reverse=True)
+    events = events[:100]
+    active_count = sum(1 for item in events if item["status"] == "active")
+    return {
+        "generated_at": now.isoformat(),
+        "window_hours": 24,
+        "events": events,
+        "total_events": len(events),
+        "active_incidents": active_count,
+        "note": "Events are derived from persisted RPC, block and finality observations. The timeline does not fabricate samples; it shows threshold crossings and observed recoveries."
+    }
+
+
 @app.get("/api/health-score")
 def network_health_score():
     """Explainable 0-100 score from recent RPC, latency, block and finality samples."""
@@ -1358,6 +1527,39 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:#536257;border-col
 html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#718175}
 @media(prefers-reduced-motion:no-preference){body,.card,button,.export,.methodology-panel,.methodology-item,.health-trend-block{transition:background-color .2s ease,border-color .2s ease,color .2s ease}}
 
+
+/* Network event timeline */
+.event-card{padding:18px 19px 14px}
+.event-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+.event-title{font-size:19px;font-weight:800;letter-spacing:-.35px;margin-top:6px}
+.event-summary{font-size:10px;font-weight:750;color:var(--muted);text-align:right}
+.event-summary .event-active-count{color:var(--bad)}
+.event-list{display:flex;flex-direction:column}
+.event-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:start;gap:13px;padding:14px 2px;border-bottom:1px solid var(--line)}
+.event-marker{width:9px;height:9px;margin-top:5px;border-radius:50%;background:#7b897e;box-shadow:0 0 0 3px rgba(123,137,126,.13)}
+.event-row.severity-error .event-marker{background:#b34b40;box-shadow:0 0 0 3px rgba(179,75,64,.14)}
+.event-row.severity-warning .event-marker{background:#b18a35;box-shadow:0 0 0 3px rgba(177,138,53,.15)}
+.event-row.severity-resolved .event-marker{background:#39815a;box-shadow:0 0 0 3px rgba(57,129,90,.14)}
+.event-row-main{min-width:0}
+.event-row-heading{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.event-row-title{font-size:12px;font-weight:800;color:var(--ink)}
+.event-category{font-size:8px;font-weight:800;letter-spacing:.8px;color:var(--muted);padding:3px 6px;border:1px solid var(--line);border-radius:4px}
+.event-row-description{font-size:11px;line-height:1.55;color:var(--muted);margin-top:5px;overflow-wrap:anywhere}
+.event-row-time{font-size:9px;font-weight:700;color:var(--muted);white-space:nowrap;text-align:right;padding-top:2px}
+.event-row-status{display:inline-flex;align-items:center;justify-content:center;margin-top:6px;padding:3px 6px;border-radius:4px;font-size:8px;font-weight:800;letter-spacing:.65px;background:#eeeae0;color:#766335}
+.event-row.severity-error .event-row-status{background:#f4e8e5;color:#9d4036}
+.event-row.severity-resolved .event-row-status{background:#e6efe8;color:#326c49}
+.event-empty{padding:24px 4px;text-align:center;font-size:12px;line-height:1.6;color:var(--muted)}
+.event-footnote{padding-top:12px;font-size:9px;line-height:1.55;color:var(--muted)}
+html[data-theme="dark"] .event-head{border-color:var(--line)}
+html[data-theme="dark"] .event-row{border-color:#344139}
+html[data-theme="dark"] .event-row-title{color:#e7eee8}
+html[data-theme="dark"] .event-category{background:#26332a;border-color:#45594b;color:#c1cec5}
+html[data-theme="dark"] .event-row-status{background:#3a321f;color:#e3cc8a}
+html[data-theme="dark"] .event-row.severity-error .event-row-status{background:#3b2522;color:#f0a49a}
+html[data-theme="dark"] .event-row.severity-resolved .event-row-status{background:#20382a;color:#a9d8b6}
+@media(max-width:600px){.event-card{padding:15px 13px}.event-head{align-items:flex-start;flex-direction:column;gap:7px}.event-summary{text-align:left}.event-row{grid-template-columns:10px minmax(0,1fr);gap:10px}.event-row-time{grid-column:2;text-align:left;padding:0}.event-row-status{margin-top:5px}}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg></span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
@@ -1407,7 +1609,16 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#718175}
 <div class="card"><div class="label">BLOCK INTERVAL HISTORY · LAST 120 SAMPLES</div><svg id="blockChart" viewBox="0 0 600 180" role="img" aria-label="Block interval history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for block interval samples</text></svg><div class="note">Rule-based warning threshold: intervals above 20 seconds.</div></div>
 <div class="card"><div class="label">FINALITY TIMESTAMP GAP · LAST 120 SAMPLES</div><svg id="finalityChart" viewBox="0 0 600 180" role="img" aria-label="Finality timestamp gap history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for finality samples</text></svg><div class="note">Timestamp gap is not exact wall-clock finalization duration.</div></div>
 </div>
-<div class="section">HISTORICAL COMPARISON · LAST 60 MIN VS PREVIOUS 60 MIN</div><div class="two"><div class="card"><div class="label">AVERAGE RPC LATENCY</div><div class="value" id="latencyCompare">--</div><div class="sub" id="latencyCompareNote">Waiting for samples</div></div><div class="card"><div class="label">AVERAGE BLOCK INTERVAL</div><div class="value" id="blockCompare">--</div><div class="sub" id="blockCompareNote">Waiting for samples</div></div></div>
+<div class="section">NETWORK EVENT TIMELINE · LAST 24 HOURS</div>
+ <div class="card event-card">
+   <div class="event-head">
+     <div><div class="label">OBSERVED NETWORK EVENTS</div><div class="event-title" id="eventCount">Loading event history…</div></div>
+     <div class="event-summary" id="eventSummary">Reading persisted observations</div>
+   </div>
+   <div class="event-list" id="networkEvents" aria-live="polite"><div class="event-empty">Loading recent network events…</div></div>
+   <div class="event-footnote" id="eventFootnote">Events are derived from observed RPC checks, block intervals and finality samples. Threshold crossings and recoveries are shown; repeated samples within the same incident are grouped.</div>
+ </div>
+ <div class="section">HISTORICAL COMPARISON · LAST 60 MIN VS PREVIOUS 60 MIN</div><div class="two"><div class="card"><div class="label">AVERAGE RPC LATENCY</div><div class="value" id="latencyCompare">--</div><div class="sub" id="latencyCompareNote">Waiting for samples</div></div><div class="card"><div class="label">AVERAGE BLOCK INTERVAL</div><div class="value" id="blockCompare">--</div><div class="sub" id="blockCompareNote">Waiting for samples</div></div></div>
 <div class="section">ANOMALY DETECTION</div><div class="card"><div class="note" style="margin-bottom:12px">Transparent heuristic flags · not protocol-level fault diagnosis</div><div id="anomalies" class="note">Loading anomaly checks…</div></div>
 <div class="section">DATA INTEGRITY</div><div class="card"><div class="actions"><div class="status">Read-only database consistency checks</div><button class="secondary" onclick="downloadIntegrity()">Download integrity JSON</button></div><pre id="integrity" class="note" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px">Running integrity checks…</pre></div>
 <div class="section">NETWORK HEALTH REPORT</div><div class="card"><div class="actions"><div class="status">Latest up to 500 records per measurement type</div><button class="secondary" onclick="downloadReport()">Download JSON report</button></div><pre id="report" class="note" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px">Generating report…</pre></div>
@@ -1545,6 +1756,35 @@ async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',
 async function removeEndpoint(id){if(!confirm('Delete this endpoint and its measurements?'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){showActionError(e)}}
 document.getElementById('endpointForm').addEventListener('submit',addEndpoint);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function renderNetworkEvents(payload){
+  const items=Array.isArray(payload?.events)?payload.events:[];
+  const list=document.getElementById('networkEvents');
+  const active=Number(payload?.active_incidents||0);
+  set('eventCount',items.length+' event'+(items.length===1?'':'s')+' in the last 24 hours');
+  const summary=document.getElementById('eventSummary');
+  if(summary){
+    summary.innerHTML=active
+      ? '<span class="event-active-count">'+active+' active incident'+(active===1?'':'s')+'</span> · '+(items.length-active)+' resolved / observed'
+      : 'No active incidents · '+items.length+' resolved / observed';
+  }
+  set('eventFootnote',payload?.note||'Timeline derived from persisted network observations.');
+  if(!items.length){
+    list.innerHTML='<div class="event-empty">No threshold crossings or RPC outages were recorded in the last 24 hours.</div>';
+    return;
+  }
+  list.innerHTML=items.map(item=>{
+    const severity=['error','warning','resolved'].includes(item.severity)?item.severity:'info';
+    const status=item.status==='active'?'ACTIVE':item.status==='resolved'?'RESOLVED':'OBSERVED';
+    let time='Time unavailable';
+    if(item.timestamp){
+      const date=new Date(item.timestamp);
+      if(!Number.isNaN(date.getTime()))time=date.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'UTC'})+' UTC';
+    }
+    return '<article class="event-row severity-'+severity+'"><span class="event-marker" aria-hidden="true"></span><div class="event-row-main"><div class="event-row-heading"><span class="event-row-title">'+esc(item.title||'Network event')+'</span><span class="event-category">'+esc(item.category||'NETWORK')+'</span></div><div class="event-row-description">'+esc(item.description||'No additional details.')+'</div><span class="event-row-status">'+status+'</span></div><time class="event-row-time">'+esc(time)+'</time></article>';
+  }).join('');
+}
+
 function drawHealthHistory(rows){
   window.__qmsHealthHistoryRows=rows||[];
   const theme=getComputedStyle(document.documentElement);
@@ -1593,7 +1833,7 @@ function drawChart(id,values,threshold,unit='s'){
 }
 async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
-async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel,hist,health,healthHistory]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability'),api('/api/history'),api('/api/health-score'),api('/api/health-score/history')]);set('connection','SYSTEM READY');set('healthScore',health.score===null?'--':health.score);const scoreNumber=Number(health.score);const scoreAvailable=health.score!==null&&Number.isFinite(scoreNumber);const ring=document.getElementById('healthRingProgress');const circumference=2*Math.PI*78;ring.style.strokeDasharray=String(circumference);ring.style.strokeDashoffset=String(scoreAvailable?circumference*(1-Math.max(0,Math.min(100,scoreNumber))/100):circumference);const healthTone=!scoreAvailable?'neutral':scoreNumber>=90?'excellent':scoreNumber>=75?'healthy':'degraded';ring.setAttribute('class','health-ring-progress '+healthTone);document.getElementById('healthStatusBadge').className='health-status-badge '+healthTone;set('health24Average',healthHistory.average===null?'--':healthHistory.average);set('health24Range',healthHistory.minimum===null?'--':healthHistory.minimum+' – '+healthHistory.maximum);set('health24Change',healthHistory.change_vs_previous_24h===null?'Building baseline':(healthHistory.change_vs_previous_24h>0?'+':'')+healthHistory.change_vs_previous_24h);set('health24Note',healthHistory.previous_24h_average===null?'A full previous 24-hour baseline is not available yet.':'Previous average '+healthHistory.previous_24h_average+'/100 · '+healthHistory.previous_24h_samples+' samples');set('healthHistoryNote',healthHistory.note+' Recorded samples in the rolling 24-hour window: '+healthHistory.samples+'.');set('healthSamples',(healthHistory.samples??0)+' recorded samples');drawHealthHistory(healthHistory.history||[]);set('healthStatus',health.status||'INSUFFICIENT DATA');set('healthCoverage',Math.round(health.available_weight_percent??0)+'% of scoring weight available');set('healthMethod',health.method+' '+health.caveat);document.getElementById('healthComponents').innerHTML=Object.entries(health.components||{}).map(([key,item])=>{const value=Math.max(0,Math.min(100,Number(item.score)||0));return '<div class="health-component"><div class="health-component-head"><div class="label">'+esc(key.replaceAll('_',' ').toUpperCase())+'</div><div class="health-component-score">'+Math.round(value)+'</div></div><div class="health-component-meter"><span style="width:'+value+'%"></span></div><div class="sub">'+esc(item.detail)+'</div></div>'}).join('');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('latencyChart',hist.latency_history.map(x=>x.latency_ms),500,'ms');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);set('latencyCompare',hist.latency_comparison.current_average===null?'--':hist.latency_comparison.current_average+' ms');set('latencyCompareNote',hist.latency_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.latency_comparison.change_percent>0?'+':'')+hist.latency_comparison.change_percent+'% · '+hist.latency_comparison.current_samples+' samples');set('blockCompare',hist.block_interval_comparison.current_average===null?'--':hist.block_interval_comparison.current_average+' sec');set('blockCompareNote',hist.block_interval_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.block_interval_comparison.change_percent>0?'+':'')+hist.block_interval_comparison.change_percent+'% · '+hist.block_interval_comparison.current_samples+' samples');document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
+async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel,hist,health,healthHistory,events]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability'),api('/api/history'),api('/api/health-score'),api('/api/health-score/history'),api('/api/events')]);set('connection','SYSTEM READY');set('healthScore',health.score===null?'--':health.score);const scoreNumber=Number(health.score);const scoreAvailable=health.score!==null&&Number.isFinite(scoreNumber);const ring=document.getElementById('healthRingProgress');const circumference=2*Math.PI*78;ring.style.strokeDasharray=String(circumference);ring.style.strokeDashoffset=String(scoreAvailable?circumference*(1-Math.max(0,Math.min(100,scoreNumber))/100):circumference);const healthTone=!scoreAvailable?'neutral':scoreNumber>=90?'excellent':scoreNumber>=75?'healthy':'degraded';ring.setAttribute('class','health-ring-progress '+healthTone);document.getElementById('healthStatusBadge').className='health-status-badge '+healthTone;set('health24Average',healthHistory.average===null?'--':healthHistory.average);set('health24Range',healthHistory.minimum===null?'--':healthHistory.minimum+' – '+healthHistory.maximum);set('health24Change',healthHistory.change_vs_previous_24h===null?'Building baseline':(healthHistory.change_vs_previous_24h>0?'+':'')+healthHistory.change_vs_previous_24h);set('health24Note',healthHistory.previous_24h_average===null?'A full previous 24-hour baseline is not available yet.':'Previous average '+healthHistory.previous_24h_average+'/100 · '+healthHistory.previous_24h_samples+' samples');set('healthHistoryNote',healthHistory.note+' Recorded samples in the rolling 24-hour window: '+healthHistory.samples+'.');set('healthSamples',(healthHistory.samples??0)+' recorded samples');drawHealthHistory(healthHistory.history||[]);renderNetworkEvents(events);set('healthStatus',health.status||'INSUFFICIENT DATA');set('healthCoverage',Math.round(health.available_weight_percent??0)+'% of scoring weight available');set('healthMethod',health.method+' '+health.caveat);document.getElementById('healthComponents').innerHTML=Object.entries(health.components||{}).map(([key,item])=>{const value=Math.max(0,Math.min(100,Number(item.score)||0));return '<div class="health-component"><div class="health-component-head"><div class="label">'+esc(key.replaceAll('_',' ').toUpperCase())+'</div><div class="health-component-score">'+Math.round(value)+'</div></div><div class="health-component-meter"><span style="width:'+value+'%"></span></div><div class="sub">'+esc(item.detail)+'</div></div>'}).join('');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('latencyChart',hist.latency_history.map(x=>x.latency_ms),500,'ms');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);set('latencyCompare',hist.latency_comparison.current_average===null?'--':hist.latency_comparison.current_average+' ms');set('latencyCompareNote',hist.latency_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.latency_comparison.change_percent>0?'+':'')+hist.latency_comparison.change_percent+'% · '+hist.latency_comparison.current_samples+' samples');set('blockCompare',hist.block_interval_comparison.current_average===null?'--':hist.block_interval_comparison.current_average+' sec');set('blockCompareNote',hist.block_interval_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.block_interval_comparison.change_percent>0?'+':'')+hist.block_interval_comparison.change_percent+'% · '+hist.block_interval_comparison.current_samples+' samples');document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
 refresh();setInterval(refresh,5000);
 </script></body></html>
 """
