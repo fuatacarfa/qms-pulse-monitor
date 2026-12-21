@@ -2083,13 +2083,13 @@ function drawChart(id,values,threshold,unit='s'){
   const svg=document.getElementById(id);
   const samples=(values||[]).map(Number).filter(Number.isFinite);
   if(!samples.length){
-    svg.innerHTML='<text x="12" y="28" fill="'+axisColor+'" font-size="13">Waiting for samples</text>';
+    svg.innerHTML='<text x="12" y="28" fill="'+axisColor+'" font-size="16" font-weight="600">Waiting for samples</text>';
     return;
   }
   const w=600,h=180,p=24,max=Math.max(threshold,...samples,1)*1.12;
   const pts=samples.map((v,i)=>(p+(i/Math.max(1,samples.length-1))*(w-2*p))+','+(h-p-(v/max)*(h-2*p))).join(' ');
   const y=h-p-(threshold/max)*(h-2*p);
-  svg.innerHTML='<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="'+thresholdColor+'" stroke-width="1.5" stroke-dasharray="5 5"/><polyline points="'+pts+'" fill="none" stroke="'+seriesColor+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="'+p+'" y="14" fill="'+axisColor+'" font-size="13">'+max.toFixed(0)+unit+' scale</text>';
+  svg.innerHTML='<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="'+thresholdColor+'" stroke-width="1.5" stroke-dasharray="5 5"/><polyline points="'+pts+'" fill="none" stroke="'+seriesColor+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="'+p+'" y="21" fill="'+axisColor+'" font-size="18" font-weight="700" letter-spacing=".15">'+max.toFixed(0)+unit+' scale</text>';
 }
 async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
