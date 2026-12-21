@@ -1243,6 +1243,32 @@ body{background:var(--bg)}
 @media(max-width:650px){.health-panel{padding:16px}.health-panel-head{align-items:flex-start;flex-direction:column;gap:12px}.health-overview{grid-template-columns:1fr}.health-score-block{min-height:240px}.health-ring{width:150px;height:150px}.health-trend-block{padding:14px}.health-stat-grid{gap:6px}.health-stat{padding:9px}.health-stat-value{font-size:18px}.health-stat:nth-child(3) .health-stat-value{font-size:13px}.health-components-heading{font-size:8px}}
 @media(max-width:400px){.grid.health-components{grid-template-columns:1fr}.health-stat-label{font-size:7px}.health-stat-value{font-size:16px}}
 
+
+/* Methodology and attribution footer */
+.methodology-panel{margin-top:30px;padding:24px 25px;background:#f3f2ed;border:1px solid #d8d8d0;border-radius:15px;box-shadow:0 2px 8px rgba(48,42,30,.025)}
+.methodology-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;margin-bottom:19px}
+.methodology-eyebrow{font-size:9px;font-weight:800;letter-spacing:1.7px;color:#77776e}
+.methodology-heading h2{font-size:20px;line-height:1.2;letter-spacing:-.45px;margin:7px 0 0;font-weight:800;color:#292a27}
+.methodology-heading p{font-size:12px;line-height:1.5;color:#73736d;margin:7px 0 0}
+.methodology-chip{flex:0 0 auto;padding:7px 10px;border:1px solid #d8d8d0;border-radius:7px;background:#ebeae4;font-size:9px;font-weight:800;letter-spacing:1px;color:#66675f}
+.methodology-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.methodology-item{display:flex;align-items:flex-start;gap:13px;padding:15px 15px 14px;border:1px solid #e0dfd8;border-radius:10px;background:#f8f7f3;min-width:0}
+.methodology-index{display:grid;place-items:center;flex:0 0 29px;width:29px;height:29px;border-radius:8px;background:#292a27;color:#b6cfbd;font-size:9px;font-weight:800;letter-spacing:.3px}
+.methodology-label{font-size:9px;font-weight:800;letter-spacing:1.2px;color:#62635c;margin:1px 0 7px}
+.methodology-item p{font-size:11px;line-height:1.65;color:#62635d;margin:0;overflow-wrap:anywhere}
+.methodology-item code,.methodology-footnote code{font-size:.95em;padding:2px 5px;background:#ebeae4;border:1px solid #e0dfd8;border-radius:4px;color:#343630}
+.methodology-footnote{margin-top:14px;padding-top:12px;border-top:1px solid #deddd6;font-size:10px;line-height:1.65;color:#77776e}
+.methodology-footnote a{color:#3e6651;font-weight:700;text-decoration:none}
+.methodology-footnote a:hover,.site-footer a:hover{text-decoration:underline;text-underline-offset:3px}
+.site-footer{width:100%;max-width:1180px;margin:0 auto;padding:0 28px 28px}
+.site-footer-inner{display:flex;align-items:center;justify-content:space-between;gap:14px;border-top:1px solid #d8d8d0;padding-top:17px}
+.footer-context{font-size:10px;line-height:1.5;color:#85857d}
+.footer-separator{padding:0 5px;color:#aaa99f}
+.site-footer a{color:#536f5d;text-decoration:none;font-weight:750}
+.footer-credit{flex:0 0 auto;font-size:11px;color:#77776e;letter-spacing:.1px}
+.footer-credit a{font-weight:850;color:#292a27;letter-spacing:.2px}
+@media(max-width:650px){.methodology-panel{margin-top:23px;padding:17px 15px}.methodology-heading{flex-direction:column;gap:12px}.methodology-heading h2{font-size:18px}.methodology-grid{grid-template-columns:1fr;gap:8px}.methodology-item{padding:13px}.site-footer{padding:0 15px 22px}.site-footer-inner{align-items:flex-start;flex-direction:column;gap:9px}.footer-credit{align-self:flex-end}}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
@@ -1298,8 +1324,54 @@ body{background:var(--bg)}
 <div class="section">NETWORK HEALTH REPORT</div><div class="card"><div class="actions"><div class="status">Latest up to 500 records per measurement type</div><button class="secondary" onclick="downloadReport()">Download JSON report</button></div><pre id="report" class="note" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px">Generating report…</pre></div>
 <div class="section">RPC ENDPOINTS</div><div class="card"><form class="form" id="endpointForm"><input id="name" placeholder="Endpoint name" required><input id="url" type="url" placeholder="https://your-rpc-endpoint" required><button type="submit">Add endpoint</button></form><div id="endpoints"></div></div>
 <div class="section">MONITORING RELIABILITY</div><div class="card"><div class="grid"><div><div class="label">MONITORING STATUS</div><div class="value" id="relStatus">--</div></div><div><div class="label">LAST PERSISTED CHECK</div><div class="value" id="relAge">--</div></div><div><div class="label">CONSECUTIVE FAILED CYCLES</div><div class="value" id="relFailures">--</div></div></div><div class="note" id="relNote" style="margin-top:12px">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div></div>
-<div class="section">MEASUREMENT NOTES</div><div class="card note">Finality is read from the standard eth_getBlockByNumber RPC tag "finalized". Finality lag is the difference between latest and finalized block heights. Timestamp gap is the difference between those blocks' on-chain timestamps; it is not the exact wall-clock finalization duration. QMS documents that "safe" and "finalized" both return the latest finalized block on Testnet 2. Data is sampled every 10 seconds while monitoring is active.</div>
+<section class="methodology-panel" aria-labelledby="methodologyTitle">
+  <div class="methodology-heading">
+    <div>
+      <div class="methodology-eyebrow">MEASUREMENT NOTES</div>
+      <h2 id="methodologyTitle">How the metrics are measured</h2>
+      <p>Definitions behind the network signals shown in this dashboard.</p>
+    </div>
+    <span class="methodology-chip">QMS TESTNET 2</span>
+  </div>
+  <div class="methodology-grid">
+    <article class="methodology-item">
+      <span class="methodology-index">01</span>
+      <div>
+        <div class="methodology-label">FINALITY SOURCE</div>
+        <p>Finality is queried through the standard <code>eth_getBlockByNumber</code> RPC method using the <code>finalized</code> tag.</p>
+      </div>
+    </article>
+    <article class="methodology-item">
+      <span class="methodology-index">02</span>
+      <div>
+        <div class="methodology-label">FINALITY LAG</div>
+        <p>Calculated as the latest block height minus the finalized block height. It represents the distance between the two observed heads.</p>
+      </div>
+    </article>
+    <article class="methodology-item">
+      <span class="methodology-index">03</span>
+      <div>
+        <div class="methodology-label">TIMESTAMP GAP</div>
+        <p>The difference between the latest and finalized blocks' on-chain timestamps. It is not an exact wall-clock finalization duration.</p>
+      </div>
+    </article>
+    <article class="methodology-item">
+      <span class="methodology-index">04</span>
+      <div>
+        <div class="methodology-label">SAMPLING INTERVAL</div>
+        <p>Measurements are collected every 10 seconds while monitoring is active. Gaps can occur during service restarts or RPC interruptions.</p>
+      </div>
+    </article>
+  </div>
+  <div class="methodology-footnote">On QMS Testnet 2, the <code>safe</code> and <code>finalized</code> tags both resolve to the latest finalized block, as described in the <a href="https://docs.qms.finance" target="_blank" rel="noopener noreferrer">QMS documentation</a>.</div>
+</section>
 </main>
+<footer class="site-footer">
+  <div class="site-footer-inner">
+    <div class="footer-context">Independent community-built tool for QMS Testnet 2 <span class="footer-separator">·</span> <a href="https://qms.finance" target="_blank" rel="noopener noreferrer">QMS Network ↗</a></div>
+    <div class="footer-credit">Built by <a href="https://x.com/0xFAlpha" target="_blank" rel="noopener noreferrer">@0xFAlpha</a></div>
+  </div>
+</footer>
 <div class="auth-backdrop" id="authBackdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
   <div class="auth-dialog">
     <h2 id="authTitle">Admin sign in</h2>
