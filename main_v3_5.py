@@ -64,6 +64,9 @@ class HybridRow(dict):
 
 
 def postgres_row_factory(cursor):
+    # DDL and other commands without result columns have no description.
+    if cursor.description is None:
+        return tuple
     columns = [column.name for column in cursor.description]
     def make_row(values):
         return HybridRow(zip(columns, values))
