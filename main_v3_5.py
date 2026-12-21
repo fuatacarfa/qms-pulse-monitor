@@ -989,13 +989,16 @@ def network_events():
         state["gap_high"] = gap_high
 
     events.sort(key=lambda item: parse_event_time(item["timestamp"]), reverse=True)
-    events = events[:100]
+    total_events = len(events)
     active_count = sum(1 for item in events if item["status"] == "active")
+    events = events[:50]
     payload = {
         "generated_at": now.isoformat(),
         "window_hours": 24,
         "events": events,
-        "total_events": len(events),
+        "total_events": total_events,
+        "displayed_events": len(events),
+        "has_more": total_events > len(events),
         "active_incidents": active_count,
         "note": "Events are derived from persisted RPC, block and finality observations. The timeline does not fabricate samples; it shows threshold crossings and observed recoveries."
     }
@@ -1801,7 +1804,8 @@ function renderNetworkEvents(payload){
   const items=Array.isArray(payload?.events)?payload.events:[];
   const list=document.getElementById('networkEvents');
   const active=Number(payload?.active_incidents||0);
-  set('eventCount',items.length+' event'+(items.length===1?'':'s')+' in the last 24 hours');
+  const total=Number(payload?.total_events??items.length);
+  set('eventCount',payload?.has_more?'Showing '+items.length+' latest of '+total+' events':'Showing '+total+' event'+(total===1?'':'s')+' from the last 24 hours');
   const summary=document.getElementById('eventSummary');
   if(summary){
     summary.innerHTML=active
