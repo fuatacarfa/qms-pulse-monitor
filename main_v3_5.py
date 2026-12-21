@@ -412,6 +412,21 @@ async def lifespan(app):
 
 app = FastAPI(title="QMS Pulse Reliability", lifespan=lifespan)
 
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    """Apply baseline browser security headers to dashboard and API responses."""
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy",
+        "camera=(), microphone=(), geolocation=()",
+    )
+    return response
+
+
 # Admin mutations are sent directly to Railway, bypassing the public Vercel proxy.
 # Restrict browser access to the official production dashboard.
 app.add_middleware(
