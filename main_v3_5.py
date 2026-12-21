@@ -1436,6 +1436,10 @@ body{background:var(--bg)}
 .health-trend-title{font-size:16px;font-weight:750;letter-spacing:-.2px;margin-top:5px}
 .health-sample-count{font-size:10px;color:var(--muted);border:1px solid var(--line);padding:7px 9px;border-radius:6px;white-space:nowrap}
 .health-chart{display:block;width:100%;height:auto;aspect-ratio:1000/250;margin-top:14px;overflow:visible}
+.chart-card-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:16px}
+.chart-threshold{flex:0 0 auto;font-size:9px;font-weight:800;letter-spacing:.1px;color:#455a4a;background:#e8eee8;border:1px solid #cbd9cd;border-radius:5px;padding:4px 7px;white-space:nowrap}
+html[data-theme="dark"] .chart-threshold{color:#d0e4d4;background:#263a2d;border-color:#49664f}
+@media(max-width:420px){.chart-card-heading{align-items:flex-start;flex-wrap:wrap}.chart-threshold{font-size:8px}}
 .health-chart-axis{display:flex;justify-content:space-between;gap:10px;margin-top:1px;font-size:10px;font-weight:800;letter-spacing:.35px;color:#46564b}
 .health-stat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:17px}
 .health-stat{min-width:0;padding:11px 12px;background:#eeeee8;border:1px solid #dfdfd7;border-radius:9px}
@@ -1578,7 +1582,11 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#718175}
 .event-summary{font-size:10px;font-weight:750;color:var(--muted);text-align:right}
 .event-summary .event-active-count{color:var(--bad)}
 .event-list{display:flex;flex-direction:column}
-.event-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:start;gap:13px;padding:14px 2px;border-bottom:1px solid var(--line)}
+.event-list.is-expanded{max-height:440px;overflow-y:auto;overscroll-behavior:contain;padding-right:8px}
+.event-row{display:grid;grid-template-columns:12px minmax(0,1fr) auto;align-items:start;gap:13px;padding:12px 2px;border-bottom:1px solid var(--line)}
+.event-controls{display:flex;justify-content:center;padding-top:12px}
+.event-toggle{font-size:10px!important;padding:8px 13px!important;min-height:34px}
+.event-toggle[hidden]{display:none!important}
 .event-marker{width:9px;height:9px;margin-top:5px;border-radius:50%;background:#7b897e;box-shadow:0 0 0 3px rgba(123,137,126,.13)}
 .event-row.severity-error .event-marker{background:#b34b40;box-shadow:0 0 0 3px rgba(179,75,64,.14)}
 .event-row.severity-warning .event-marker{background:#b18a35;box-shadow:0 0 0 3px rgba(177,138,53,.15)}
@@ -1648,9 +1656,9 @@ html[data-theme="dark"] .event-row.severity-resolved .event-row-status{backgroun
 <div class="card metric"><div class="label">LATEST BLOCK</div><div class="value" id="latestHeight">--</div></div><div class="card metric"><div class="label">FINALIZED BLOCK</div><div class="value" id="finalizedHeight">--</div></div><div class="card metric"><div class="label">FINALITY LAG</div><div class="value" id="lagBlocks">--</div><div class="sub">Blocks behind latest</div></div><div class="card metric"><div class="label">TIMESTAMP GAP</div><div class="value" id="lagSeconds">--</div><div class="sub">Latest timestamp minus finalized timestamp</div></div><div class="card metric"><div class="label">FINALITY SAMPLES</div><div class="value" id="finalitySamples">--</div></div><div class="card metric"><div class="label">MAX TIMESTAMP GAP</div><div class="value" id="maxLag">--</div></div></div>
 <div class="section">NETWORK INTELLIGENCE · HISTORY</div>
 <div class="history-grid">
-<div class="card"><div class="label">RPC LATENCY HISTORY · LAST 120 SAMPLES</div><svg id="latencyChart" viewBox="0 0 600 180" role="img" aria-label="RPC latency history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for latency samples</text></svg><div class="note">Successful RPC checks only · milliseconds</div></div>
-<div class="card"><div class="label">BLOCK INTERVAL HISTORY · LAST 120 SAMPLES</div><svg id="blockChart" viewBox="0 0 600 180" role="img" aria-label="Block interval history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for block interval samples</text></svg><div class="note">Rule-based warning threshold: intervals above 20 seconds.</div></div>
-<div class="card"><div class="label">FINALITY TIMESTAMP GAP · LAST 120 SAMPLES</div><svg id="finalityChart" viewBox="0 0 600 180" role="img" aria-label="Finality timestamp gap history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for finality samples</text></svg><div class="note">Timestamp gap is not exact wall-clock finalization duration.</div></div>
+<div class="card"><div class="chart-card-heading"><div class="label">RPC LATENCY HISTORY · LAST 120 SAMPLES</div><span class="chart-threshold">Threshold · 500 ms</span></div><svg id="latencyChart" viewBox="0 0 600 180" role="img" aria-label="RPC latency history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for latency samples</text></svg><div class="note">Successful RPC checks only · milliseconds</div></div>
+<div class="card"><div class="chart-card-heading"><div class="label">BLOCK INTERVAL HISTORY · LAST 120 SAMPLES</div><span class="chart-threshold">Threshold · 20 s</span></div><svg id="blockChart" viewBox="0 0 600 180" role="img" aria-label="Block interval history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for block interval samples</text></svg><div class="note">Rule-based warning threshold: intervals above 20 seconds.</div></div>
+<div class="card"><div class="chart-card-heading"><div class="label">FINALITY TIMESTAMP GAP · LAST 120 SAMPLES</div><span class="chart-threshold">Threshold · 40 s</span></div><svg id="finalityChart" viewBox="0 0 600 180" role="img" aria-label="Finality timestamp gap history chart" style="width:100%;height:auto;margin-top:14px"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for finality samples</text></svg><div class="note">Timestamp gap is not exact wall-clock finalization duration.</div></div>
 </div>
 <div class="section">NETWORK EVENT TIMELINE · LAST 24 HOURS</div>
  <div class="card event-card">
@@ -1659,6 +1667,7 @@ html[data-theme="dark"] .event-row.severity-resolved .event-row-status{backgroun
      <div class="event-summary" id="eventSummary">Reading persisted observations</div>
    </div>
    <div class="event-list" id="networkEvents" aria-live="polite"><div class="event-empty">Loading recent network events…</div></div>
+   <div class="event-controls"><button class="secondary event-toggle" id="eventToggle" type="button" hidden>Show all events</button></div>
    <div class="event-footnote" id="eventFootnote">Events are derived from observed RPC checks, block intervals and finality samples. Threshold crossings and recoveries are shown; repeated samples within the same incident are grouped.</div>
  </div>
  <div class="section">HISTORICAL COMPARISON · LAST 60 MIN VS PREVIOUS 60 MIN</div><div class="two"><div class="card"><div class="label">AVERAGE RPC LATENCY</div><div class="value" id="latencyCompare">--</div><div class="sub" id="latencyCompareNote">Waiting for samples</div></div><div class="card"><div class="label">AVERAGE BLOCK INTERVAL</div><div class="value" id="blockCompare">--</div><div class="sub" id="blockCompareNote">Waiting for samples</div></div></div>
@@ -1801,23 +1810,31 @@ document.getElementById('endpointForm').addEventListener('submit',addEndpoint);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
 function renderNetworkEvents(payload){
+  window.__qmsEventsPayload=payload||{};
+  window.__qmsEventsExpanded=Boolean(window.__qmsEventsExpanded);
   const items=Array.isArray(payload?.events)?payload.events:[];
   const list=document.getElementById('networkEvents');
   const active=Number(payload?.active_incidents||0);
   const total=Number(payload?.total_events??items.length);
-  set('eventCount',payload?.has_more?'Showing '+items.length+' latest of '+total+' events':'Showing '+total+' event'+(total===1?'':'s')+' from the last 24 hours');
+  set('eventCount',total+' event'+(total===1?'':'s')+' in the last 24 hours');
   const summary=document.getElementById('eventSummary');
   if(summary){
     summary.innerHTML=active
-      ? '<span class="event-active-count">'+active+' active incident'+(active===1?'':'s')+'</span> · '+(items.length-active)+' resolved / observed'
-      : 'No active incidents · '+items.length+' resolved / observed';
+      ? '<span class="event-active-count">'+active+' active incident'+(active===1?'':'s')+'</span> · '+Math.max(0,total-active)+' resolved / observed'
+      : 'No active incidents · '+total+' resolved / observed';
   }
   set('eventFootnote',payload?.note||'Timeline derived from persisted network observations.');
+  const toggle=document.getElementById('eventToggle');
   if(!items.length){
+    list.classList.remove('is-expanded');
     list.innerHTML='<div class="event-empty">No threshold crossings or RPC outages were recorded in the last 24 hours.</div>';
+    if(toggle)toggle.hidden=true;
     return;
   }
-  list.innerHTML=items.map(item=>{
+  const expanded=window.__qmsEventsExpanded;
+  const visible=expanded?items:items.slice(0,6);
+  list.classList.toggle('is-expanded',expanded);
+  list.innerHTML=visible.map(item=>{
     const severity=['error','warning','resolved'].includes(item.severity)?item.severity:'info';
     const status=item.status==='active'?'ACTIVE':item.status==='resolved'?'RESOLVED':'OBSERVED';
     let time='Time unavailable';
@@ -1827,6 +1844,15 @@ function renderNetworkEvents(payload){
     }
     return '<article class="event-row severity-'+severity+'"><span class="event-marker" aria-hidden="true"></span><div class="event-row-main"><div class="event-row-heading"><span class="event-row-title">'+esc(item.title||'Network event')+'</span><span class="event-category">'+esc(item.category||'NETWORK')+'</span></div><div class="event-row-description">'+esc(item.description||'No additional details.')+'</div><span class="event-row-status">'+status+'</span></div><time class="event-row-time">'+esc(time)+'</time></article>';
   }).join('');
+  if(toggle){
+    const canExpand=items.length>6;
+    toggle.hidden=!canExpand;
+    toggle.textContent=expanded?'Show fewer events':'Show all '+items.length+' available events';
+    toggle.onclick=()=>{
+      window.__qmsEventsExpanded=!window.__qmsEventsExpanded;
+      renderNetworkEvents(window.__qmsEventsPayload);
+    };
+  }
 }
 
 function drawHealthHistory(rows){
@@ -1873,7 +1899,7 @@ function drawChart(id,values,threshold,unit='s'){
   const w=600,h=180,p=24,max=Math.max(threshold,...samples,1)*1.12;
   const pts=samples.map((v,i)=>(p+(i/Math.max(1,samples.length-1))*(w-2*p))+','+(h-p-(v/max)*(h-2*p))).join(' ');
   const y=h-p-(threshold/max)*(h-2*p);
-  svg.innerHTML='<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="'+thresholdColor+'" stroke-dasharray="5 5"/><polyline points="'+pts+'" fill="none" stroke="'+seriesColor+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="'+p+'" y="14" fill="'+axisColor+'" font-size="11">'+max.toFixed(0)+unit+' scale</text><text x="'+(w-p)+'" y="'+(y-5)+'" text-anchor="end" fill="'+axisColor+'" font-size="11">threshold '+threshold+unit+'</text>';
+  svg.innerHTML='<line x1="'+p+'" y1="'+y+'" x2="'+(w-p)+'" y2="'+y+'" stroke="'+thresholdColor+'" stroke-width="1.5" stroke-dasharray="5 5"/><polyline points="'+pts+'" fill="none" stroke="'+seriesColor+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="'+p+'" y="14" fill="'+axisColor+'" font-size="11">'+max.toFixed(0)+unit+' scale</text>';
 }
 async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
