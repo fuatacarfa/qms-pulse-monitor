@@ -599,6 +599,109 @@ def intelligence():
                 "rpc_latency_rule":"max(500ms, 2.5 × recent median of successful checks)",
                 "rpc_failure_streak_critical_checks":3}}
 
+
+@app.get("/api/health-score")
+def network_health_score():
+    """Explainable 0-100 score from recent RPC, latency, block and finality samples."""
+    with connect_db() as db:
+        checks = db.execute("""SELECT online, latency_ms FROM measurements
+            ORDER BY id DESC LIMIT 100""").fetchall()
+        blocks = db.execute("""SELECT interval_seconds FROM block_times
+            ORDER BY id DESC LIMIT 100""").fetchall()
+        finals = db.execute("""SELECT lag_blocks, lag_seconds FROM finality_observations
+            ORDER BY id DESC LIMIT 100""").fetchall()
+
+    components = {}
+    weights = {"rpc_availability": 35, "rpc_latency": 20,
+               "block_production": 25, "finality": 20}
+
+    if checks:
+        successful = [x for x in checks if x["online"] and x["latency_ms"] is not None]
+        components["rpc_availability"] = {
+            "score": round(len(successful) / len(checks) * 100, 1),
+            "weight": weights["rpc_availability"],
+            "samples": len(checks),
+            "detail": f'{len(successful)} of {len(checks)} recent RPC checks succeeded.'
+        }
+        if successful:
+            avg_latency = statistics.mean(float(x["latency_ms"]) for x in successful)
+            if avg_latency <= 200:
+                latency_score = 100.0
+            elif avg_latency <= 500:
+                latency_score = 100 - (avg_latency - 200) * (30 / 300)
+            elif avg_latency <= 1000:
+                latency_score = 70 - (avg_latency - 500) * (40 / 500)
+            else:
+                latency_score = max(0.0, 30 - (avg_latency - 1000) * (30 / 1000))
+            components["rpc_latency"] = {
+                "score": round(max(0.0, min(100.0, latency_score)), 1),
+                "weight": weights["rpc_latency"],
+                "samples": len(successful),
+                "detail": f"Average successful-check latency: {avg_latency:.1f} ms."
+            }
+
+    if blocks:
+        intervals = [float(x["interval_seconds"]) for x in blocks]
+        average_interval = statistics.mean(intervals)
+        delayed_share = sum(1 for x in intervals if x > 20) / len(intervals)
+        block_score = max(0.0, min(100.0,
+            100 - max(0.0, average_interval - 10) * 8 - delayed_share * 40))
+        components["block_production"] = {
+            "score": round(block_score, 1),
+            "weight": weights["block_production"],
+            "samples": len(intervals),
+            "detail": f"Average interval: {average_interval:.2f} s; {sum(1 for x in intervals if x > 20)} intervals exceeded 20 s."
+        }
+
+    if finals:
+        latest = finals[0]
+        avg_gap_values = [float(x["lag_seconds"]) for x in finals if x["lag_seconds"] is not None]
+        avg_lag = statistics.mean(int(x["lag_blocks"]) for x in finals)
+        if avg_lag <= 1:
+            lag_score = 100.0
+        elif avg_lag <= 2:
+            lag_score = 90.0 - (avg_lag - 1) * 10
+        elif avg_lag <= 5:
+            lag_score = 80.0 - (avg_lag - 2) * (50 / 3)
+        else:
+            lag_score = max(0.0, 30.0 - (avg_lag - 5) * 6)
+        gap_score = None
+        if avg_gap_values:
+            avg_gap = statistics.mean(avg_gap_values)
+            if avg_gap <= 10:
+                gap_score = 100.0
+            elif avg_gap <= 20:
+                gap_score = 100 - (avg_gap - 10) * 1.5
+            elif avg_gap <= 40:
+                gap_score = 85 - (avg_gap - 20) * 2
+            else:
+                gap_score = max(0.0, 45 - (avg_gap - 40) * 1.125)
+        finality_score = 0.7 * lag_score + 0.3 * gap_score if gap_score is not None else lag_score
+        components["finality"] = {
+            "score": round(max(0.0, min(100.0, finality_score)), 1),
+            "weight": weights["finality"],
+            "samples": len(finals),
+            "detail": f"Average lag: {avg_lag:.2f} blocks; latest lag: {latest['lag_blocks']} blocks."
+                       + (f" Average timestamp gap: {statistics.mean(avg_gap_values):.1f} s." if avg_gap_values else "")
+        }
+
+    available_weight = sum(weights[k] for k in components)
+    if not components or available_weight == 0:
+        return {"score": None, "status": "INSUFFICIENT DATA", "components": components,
+                "method": "Weighted average of available component scores; missing components are excluded."}
+
+    score = round(sum(components[k]["score"] * weights[k] for k in components) / available_weight)
+    status = "EXCELLENT" if score >= 90 else "HEALTHY" if score >= 75 else "DEGRADED" if score >= 50 else "CRITICAL"
+    return {
+        "score": score,
+        "status": status,
+        "components": components,
+        "available_weight_percent": round(available_weight / 100 * 100, 1),
+        "method": "Weighted average of available component scores. RPC availability 35%, RPC latency 20%, block production 25%, finality 20%; weights are renormalized when a component has no samples.",
+        "window": "latest up to 100 samples per measurement type",
+        "caveat": "Heuristic observability indicator, not an official QMS score or protocol-level diagnosis. Finality timestamp gap is an on-chain timestamp difference, not wall-clock finalization duration."
+    }
+
 @app.get("/api/history")
 def historical_comparison():
     """Compare the latest 60-minute window with the preceding 60 minutes."""
@@ -830,6 +933,7 @@ body{background:var(--bg)}
 </style></head><body><main>
 <header><div><div class="logo">QMS <span>PULSE</span></div><div class="muted">Network observability · Testnet 2</div></div><div class="actions"><div class="pill" id="connection">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
+<div class="section">NETWORK HEALTH SCORE</div><div class="card"><div class="actions"><div><div class="label">COMPOSITE NETWORK HEALTH</div><div class="value" id="healthScore">-- / 100</div><div class="sub" id="healthStatus">Waiting for measurement data</div></div><div class="pill" id="healthCoverage">0% weight available</div></div><div class="grid" id="healthComponents" style="margin-top:16px"></div><div class="note" id="healthMethod" style="margin-top:12px">Weighted score from RPC availability, RPC latency, block production and finality. Heuristic indicator, not an official QMS score.</div></div>
 <div class="section">RPC PERFORMANCE</div><div class="grid">
 <div class="card metric"><div class="label">TOTAL CHECKS</div><div class="value" id="checks">--</div></div><div class="card metric"><div class="label">AVERAGE LATENCY</div><div class="value" id="average">--</div></div><div class="card metric"><div class="label">MEDIAN LATENCY</div><div class="value" id="median">--</div></div><div class="card metric"><div class="label">P95 LATENCY</div><div class="value" id="p95">--</div></div><div class="card metric"><div class="label">SUCCESSFUL</div><div class="value" id="success">--</div></div><div class="card metric"><div class="label">FAILED</div><div class="value" id="failed">--</div></div></div>
 <div class="section">BLOCK PRODUCTION</div><div class="grid">
@@ -914,7 +1018,7 @@ function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;',
 function drawChart(id,values,threshold,unit='s'){const svg=document.getElementById(id);if(!values.length){svg.innerHTML='<text x="12" y="28" fill="#70757b" font-size="13">Waiting for samples</text>';return}const w=600,h=180,p=24,max=Math.max(threshold,...values,1)*1.12;const pts=values.map((v,i)=>`${p+(i/Math.max(1,values.length-1))*(w-2*p)},${h-p-(v/max)*(h-2*p)}`).join(' ');const y=h-p-(threshold/max)*(h-2*p);svg.innerHTML=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="#888" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke="#111315" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${p}" y="14" fill="#70757b" font-size="11">${max.toFixed(0)}${unit} scale</text><text x="${w-p}" y="${y-5}" text-anchor="end" fill="#70757b" font-size="11">threshold ${threshold}${unit}</text>`}
 async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
-async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel,hist]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability'),api('/api/history')]);set('connection','SYSTEM READY');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('latencyChart',hist.latency_history.map(x=>x.latency_ms),500,'ms');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);set('latencyCompare',hist.latency_comparison.current_average===null?'--':hist.latency_comparison.current_average+' ms');set('latencyCompareNote',hist.latency_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.latency_comparison.change_percent>0?'+':'')+hist.latency_comparison.change_percent+'% · '+hist.latency_comparison.current_samples+' samples');set('blockCompare',hist.block_interval_comparison.current_average===null?'--':hist.block_interval_comparison.current_average+' sec');set('blockCompareNote',hist.block_interval_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.block_interval_comparison.change_percent>0?'+':'')+hist.block_interval_comparison.change_percent+'% · '+hist.block_interval_comparison.current_samples+' samples');document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
+async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel,hist,health]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability'),api('/api/history'),api('/api/health-score')]);set('connection','SYSTEM READY');set('healthScore',health.score===null?'-- / 100':health.score+' / 100');set('healthStatus',health.status||'Insufficient data');set('healthCoverage',(health.available_weight_percent??0)+'% weight available');set('healthMethod',health.method+' '+health.caveat);document.getElementById('healthComponents').innerHTML=Object.entries(health.components||{}).map(([key,item])=>'<div class="card metric"><div class="label">'+esc(key.replaceAll('_',' ').toUpperCase())+'</div><div class="value">'+item.score+'/100</div><div class="sub">'+esc(item.detail)+'</div></div>').join('');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('latencyChart',hist.latency_history.map(x=>x.latency_ms),500,'ms');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);set('latencyCompare',hist.latency_comparison.current_average===null?'--':hist.latency_comparison.current_average+' ms');set('latencyCompareNote',hist.latency_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.latency_comparison.change_percent>0?'+':'')+hist.latency_comparison.change_percent+'% · '+hist.latency_comparison.current_samples+' samples');set('blockCompare',hist.block_interval_comparison.current_average===null?'--':hist.block_interval_comparison.current_average+' sec');set('blockCompareNote',hist.block_interval_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.block_interval_comparison.change_percent>0?'+':'')+hist.block_interval_comparison.change_percent+'% · '+hist.block_interval_comparison.current_samples+' samples');document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
 refresh();setInterval(refresh,5000);
 </script></body></html>
 """
