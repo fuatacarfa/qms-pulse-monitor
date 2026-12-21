@@ -1,4 +1,4 @@
-from fastapi import FastAPI, HTTPException, Depends
+from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 import os
 import secrets
@@ -26,6 +26,10 @@ last_success_at = None
 last_error = None
 consecutive_failures = 0
 runtime_lock = threading.Lock()
+auth_attempts = {}
+auth_lock = threading.Lock()
+AUTH_MAX_FAILURES = 5
+AUTH_LOCK_SECONDS = 300
 
 
 def utc_now():
@@ -290,23 +294,35 @@ app = FastAPI(title="QMS Pulse V3.5 Reliability", lifespan=lifespan)
 
 security = HTTPBasic()
 
-def require_admin(credentials: HTTPBasicCredentials = Depends(security)):
-    """Protect state-changing routes with credentials supplied by the host environment."""
+def require_admin(request: Request, credentials: HTTPBasicCredentials = Depends(security)):
+    """Protect state-changing routes and temporarily throttle repeated failed logins."""
     expected_username = os.getenv("QMS_ADMIN_USERNAME")
     expected_password = os.getenv("QMS_ADMIN_PASSWORD")
     if not expected_username or not expected_password:
-        raise HTTPException(
-            status_code=503,
-            detail="Admin authentication is not configured on the server"
-        )
+        raise HTTPException(status_code=503, detail="Admin authentication is not configured on the server")
+
+    client_ip = request.client.host if request.client else "unknown"
+    now = time.monotonic()
+    with auth_lock:
+        state = auth_attempts.get(client_ip, {"failures": 0, "locked_until": 0})
+        if state["locked_until"] > now:
+            raise HTTPException(status_code=429, detail="Too many failed login attempts. Try again in 5 minutes.")
+
     username_ok = secrets.compare_digest(credentials.username, expected_username)
     password_ok = secrets.compare_digest(credentials.password, expected_password)
     if not (username_ok and password_ok):
-        raise HTTPException(
-            status_code=401,
-            detail="Invalid admin credentials",
-            headers={"WWW-Authenticate": "Basic"}
-        )
+        with auth_lock:
+            state = auth_attempts.get(client_ip, {"failures": 0, "locked_until": 0})
+            state["failures"] += 1
+            if state["failures"] >= AUTH_MAX_FAILURES:
+                state["locked_until"] = now + AUTH_LOCK_SECONDS
+                state["failures"] = 0
+            auth_attempts[client_ip] = state
+        raise HTTPException(status_code=401, detail="Invalid admin credentials",
+                            headers={"WWW-Authenticate": "Basic"})
+
+    with auth_lock:
+        auth_attempts.pop(client_ip, None)
     return credentials
 
 
@@ -755,7 +771,7 @@ button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--lin
 @media(max-width:760px){main{padding:22px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.form{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.value{font-size:24px}}
 </style></head><body><main>
-<header><div><div class="logo">QMS <span>PULSE</span></div><div class="muted">Network observability · Testnet 2</div></div><div class="pill" id="connection">SYSTEM READY</div></header>
+<header><div><div class="logo">QMS <span>PULSE</span></div><div class="muted">Network observability · Testnet 2</div></div><div class="actions"><div class="pill" id="connection">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
 <div class="section">RPC PERFORMANCE</div><div class="grid">
 <div class="card metric"><div class="label">TOTAL CHECKS</div><div class="value" id="checks">--</div></div><div class="card metric"><div class="label">AVERAGE LATENCY</div><div class="value" id="average">--</div></div><div class="card metric"><div class="label">MEDIAN LATENCY</div><div class="value" id="median">--</div></div><div class="card metric"><div class="label">P95 LATENCY</div><div class="value" id="p95">--</div></div><div class="card metric"><div class="label">SUCCESSFUL</div><div class="value" id="success">--</div></div><div class="card metric"><div class="label">FAILED</div><div class="value" id="failed">--</div></div></div>
@@ -791,6 +807,7 @@ button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--lin
 </div>
 <script>
 let adminAuth=null;
+function logoutAdmin(){adminAuth=null;document.getElementById('adminLogout').style.display='none';alert('Admin session cleared in this browser tab.');}
 function adminLogin(error=false){
   return new Promise(resolve=>{
     const backdrop=document.getElementById('authBackdrop');
@@ -817,10 +834,11 @@ async function api(url,options={}){
       const credentials=await adminLogin(attempt>0);
       if(!credentials)throw new Error('Admin login cancelled');
       adminAuth='Basic '+btoa(unescape(encodeURIComponent(credentials.username+':'+credentials.password)));
+      document.getElementById('adminLogout').style.display='inline-block';
       const headers=new Headers(options.headers||{});
       headers.set('Authorization',adminAuth);
       r=await fetch(url,{...options,headers});
-      if(r.status===401)adminAuth=null;
+      if(r.status===401){adminAuth=null;document.getElementById('adminLogout').style.display='none';}
     }
     if(r.status===401)throw new Error('Incorrect username or password. Please try again.');
   }
