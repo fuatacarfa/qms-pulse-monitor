@@ -1274,6 +1274,10 @@ body{background:var(--bg)}
 
 
 /* Accessible dark theme: keep the data hierarchy, soften contrast, and preserve status colours. */
+html[data-theme="dark"] button:not(.secondary):not(.danger){background:#c8e2cf;color:#17221b;border-color:#c8e2cf}
+html[data-theme="dark"] button:not(.secondary):not(.danger):hover{background:#d9ecde;border-color:#d9ecde}
+html[data-theme="dark"] svg text{fill:var(--chart-axis)!important}
+
 html[data-theme="dark"]{
  color-scheme:dark;
  --bg:#101612;--surface:#19221c;--ink:#e7eee8;--muted:#a1ada4;--line:#344139;--soft:#263129;
