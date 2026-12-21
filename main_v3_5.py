@@ -357,14 +357,18 @@ async def lifespan(app):
 
 app = FastAPI(title="QMS Pulse V3.5 Reliability", lifespan=lifespan)
 
-security = HTTPBasic()
+# Do not emit WWW-Authenticate: Basic. The frontend owns the login UI and
+# should receive a JSON 401 rather than triggering the browser's native auth dialog.
+security = HTTPBasic(auto_error=False)
 
-def require_admin(request: Request, credentials: HTTPBasicCredentials = Depends(security)):
+def require_admin(request: Request, credentials: HTTPBasicCredentials | None = Depends(security)):
     """Protect state-changing routes and temporarily throttle repeated failed logins."""
     expected_username = os.getenv("QMS_ADMIN_USERNAME")
     expected_password = os.getenv("QMS_ADMIN_PASSWORD")
     if not expected_username or not expected_password:
         raise HTTPException(status_code=503, detail="Admin authentication is not configured on the server")
+    if credentials is None:
+        raise HTTPException(status_code=401, detail="Admin credentials required")
 
     client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
@@ -383,8 +387,7 @@ def require_admin(request: Request, credentials: HTTPBasicCredentials = Depends(
                 state["locked_until"] = now + AUTH_LOCK_SECONDS
                 state["failures"] = 0
             auth_attempts[client_ip] = state
-        raise HTTPException(status_code=401, detail="Invalid admin credentials",
-                            headers={"WWW-Authenticate": "Basic"})
+        raise HTTPException(status_code=401, detail="Invalid admin credentials")
 
     with auth_lock:
         auth_attempts.pop(client_ip, None)
