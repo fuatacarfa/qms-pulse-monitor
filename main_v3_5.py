@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+import os
+import secrets
 from fastapi.responses import HTMLResponse, StreamingResponse
 from contextlib import asynccontextmanager
 from urllib.parse import urlparse
@@ -285,6 +288,27 @@ async def lifespan(app):
 
 app = FastAPI(title="QMS Pulse V3.5 Reliability", lifespan=lifespan)
 
+security = HTTPBasic()
+
+def require_admin(credentials: HTTPBasicCredentials = Depends(security)):
+    """Protect state-changing routes with credentials supplied by the host environment."""
+    expected_username = os.getenv("QMS_ADMIN_USERNAME")
+    expected_password = os.getenv("QMS_ADMIN_PASSWORD")
+    if not expected_username or not expected_password:
+        raise HTTPException(
+            status_code=503,
+            detail="Admin authentication is not configured on the server"
+        )
+    username_ok = secrets.compare_digest(credentials.username, expected_username)
+    password_ok = secrets.compare_digest(credentials.password, expected_password)
+    if not (username_ok and password_ok):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid admin credentials",
+            headers={"WWW-Authenticate": "Basic"}
+        )
+    return credentials
+
 
 @app.get("/api/endpoints")
 def list_endpoints():
@@ -304,7 +328,7 @@ def list_endpoints():
 
 
 @app.post("/api/endpoints")
-def add_endpoint(data: dict):
+def add_endpoint(data: dict, credentials: HTTPBasicCredentials = Depends(require_admin)):
     name = str(data.get("name", "")).strip()
     url = str(data.get("url", "")).strip()
 
@@ -330,7 +354,7 @@ def add_endpoint(data: dict):
 
 
 @app.delete("/api/endpoints/{endpoint_id}")
-def delete_endpoint(endpoint_id: int):
+def delete_endpoint(endpoint_id: int, credentials: HTTPBasicCredentials = Depends(require_admin)):
     with connect_db() as db:
         db.execute("DELETE FROM measurements WHERE endpoint_id=?", (endpoint_id,))
         db.execute("DELETE FROM block_times WHERE endpoint_id=?", (endpoint_id,))
@@ -349,7 +373,7 @@ def delete_endpoint(endpoint_id: int):
 
 
 @app.post("/api/benchmark/start")
-def start_benchmark():
+def start_benchmark(credentials: HTTPBasicCredentials = Depends(require_admin)):
     global worker, monitor_started_at, last_cycle_at, last_error, consecutive_failures
 
     with worker_lock:
@@ -372,7 +396,7 @@ def start_benchmark():
 
 
 @app.post("/api/benchmark/stop")
-def stop_benchmark():
+def stop_benchmark(credentials: HTTPBasicCredentials = Depends(require_admin)):
     stop_event.set()
     return {"running": False, "message": "Stop requested"}
 
