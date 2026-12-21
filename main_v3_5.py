@@ -55,26 +55,73 @@ def rpc_post(url, payload, timeout=10, attempts=3):
     raise last_exc
 
 
+class HybridRow(dict):
+    """SQLite Row-like mapping with both named and positional access for psycopg."""
+    def __getitem__(self, key):
+        if isinstance(key, int):
+            return list(self.values())[key]
+        return super().__getitem__(key)
+
+
+def postgres_row_factory(cursor):
+    columns = [column.name for column in cursor.description]
+    def make_row(values):
+        return HybridRow(zip(columns, values))
+    return make_row
+
+
+class PostgresConnection:
+    """Small adapter preserving the execute/row access pattern used by the app."""
+    def __init__(self, connection):
+        self.connection = connection
+
+    def execute(self, sql, parameters=()):
+        return self.connection.execute(sql.replace("?", "%s"), parameters)
+
+    def commit(self):
+        self.connection.commit()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        try:
+            if exc_type is None:
+                self.connection.commit()
+            else:
+                self.connection.rollback()
+        finally:
+            self.connection.close()
+
+
 def connect_db():
+    database_url = os.getenv("DATABASE_URL")
+    if database_url:
+        import psycopg
+        connection = psycopg.connect(database_url, row_factory=postgres_row_factory)
+        return PostgresConnection(connection)
+
+    # Local development and backward compatibility use the existing SQLite file.
     db = sqlite3.connect(DB, timeout=10)
     db.row_factory = sqlite3.Row
     return db
 
 
 def init_db():
+    id_definition = "BIGSERIAL PRIMARY KEY" if os.getenv("DATABASE_URL") else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with connect_db() as db:
-        db.execute("""
+        db.execute(f"""
         CREATE TABLE IF NOT EXISTS endpoints (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {id_definition},
             name TEXT NOT NULL,
             url TEXT NOT NULL UNIQUE,
             active INTEGER DEFAULT 1
         )
         """)
 
-        db.execute("""
+        db.execute(f"""
         CREATE TABLE IF NOT EXISTS measurements (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {id_definition},
             endpoint_id INTEGER,
             checked_at TEXT,
             online INTEGER,
@@ -85,9 +132,9 @@ def init_db():
         )
         """)
 
-        db.execute("""
+        db.execute(f"""
         CREATE TABLE IF NOT EXISTS block_observations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {id_definition},
             endpoint_id INTEGER NOT NULL,
             block_height INTEGER NOT NULL,
             block_timestamp INTEGER NOT NULL,
@@ -96,9 +143,9 @@ def init_db():
         )
         """)
 
-        db.execute("""
+        db.execute(f"""
         CREATE TABLE IF NOT EXISTS finality_observations (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {id_definition},
             endpoint_id INTEGER NOT NULL,
             observed_at TEXT NOT NULL,
             latest_height INTEGER NOT NULL,
@@ -111,9 +158,9 @@ def init_db():
         )
         """)
 
-        db.execute("""
+        db.execute(f"""
         CREATE TABLE IF NOT EXISTS block_times (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {id_definition},
             endpoint_id INTEGER NOT NULL,
             from_block INTEGER NOT NULL,
             to_block INTEGER NOT NULL,
@@ -123,9 +170,9 @@ def init_db():
         )
         """)
 
-        db.execute("""
+        db.execute(f"""
         CREATE TABLE IF NOT EXISTS health_score_snapshots (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            id {id_definition},
             recorded_at TEXT NOT NULL,
             score INTEGER NOT NULL,
             status TEXT NOT NULL
@@ -133,8 +180,8 @@ def init_db():
         """)
 
         db.execute("""
-        INSERT OR IGNORE INTO endpoints (name, url)
-        VALUES (?, ?)
+        INSERT INTO endpoints (name, url)
+        VALUES (?, ?) ON CONFLICT(url) DO NOTHING
         """, ("QMS Testnet", "https://rpc.testnet.qms.finance"))
 
         db.commit()
@@ -176,8 +223,8 @@ def record_block_time(endpoint, block_height):
             (endpoint["id"],)
         ).fetchone()
         db.execute(
-            "INSERT OR IGNORE INTO block_observations "
-            "(endpoint_id, block_height, block_timestamp, observed_at) VALUES (?, ?, ?, ?)",
+            "INSERT INTO block_observations "
+            "(endpoint_id, block_height, block_timestamp, observed_at) VALUES (?, ?, ?, ?) ON CONFLICT DO NOTHING",
             (endpoint["id"], block_height, block_timestamp, observed_at)
         )
         # Only calculate an interval when two directly consecutive blocks were observed.
@@ -185,9 +232,9 @@ def record_block_time(endpoint, block_height):
             interval = block_timestamp - previous["block_timestamp"]
             if interval > 0:
                 db.execute(
-                    "INSERT OR IGNORE INTO block_times "
+                    "INSERT INTO block_times "
                     "(endpoint_id, from_block, to_block, interval_seconds, measured_at) "
-                    "VALUES (?, ?, ?, ?, ?)",
+                    "VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING",
                     (endpoint["id"], previous["block_height"], block_height, interval, observed_at)
                 )
         db.commit()
@@ -373,15 +420,25 @@ def add_endpoint(data: dict, credentials: HTTPBasicCredentials = Depends(require
 
     try:
         with connect_db() as db:
-            cursor = db.execute(
-                "INSERT INTO endpoints (name, url) VALUES (?, ?)",
-                (name, url)
-            )
+            if os.getenv("DATABASE_URL"):
+                cursor = db.execute(
+                    "INSERT INTO endpoints (name, url) VALUES (?, ?) RETURNING id",
+                    (name, url)
+                )
+                endpoint_id = cursor.fetchone()["id"]
+            else:
+                cursor = db.execute(
+                    "INSERT INTO endpoints (name, url) VALUES (?, ?)",
+                    (name, url)
+                )
+                endpoint_id = cursor.lastrowid
             db.commit()
-            return {"success": True, "id": cursor.lastrowid}
+            return {"success": True, "id": endpoint_id}
 
-    except sqlite3.IntegrityError:
-        raise HTTPException(409, "This endpoint already exists")
+    except Exception as exc:
+        if isinstance(exc, sqlite3.IntegrityError) or getattr(exc, "sqlstate", None) == "23505":
+            raise HTTPException(409, "This endpoint already exists")
+        raise
 
 
 @app.delete("/api/endpoints/{endpoint_id}")
@@ -828,7 +885,7 @@ def data_integrity():
     with connect_db() as db:
         duplicate_rpc = db.execute("""SELECT COUNT(*) FROM (
             SELECT endpoint_id, checked_at, COUNT(*) n FROM measurements
-            GROUP BY endpoint_id, checked_at HAVING n > 1)""").fetchone()[0]
+            GROUP BY endpoint_id, checked_at HAVING COUNT(*) > 1)""").fetchone()[0]
         duplicate_blocks = db.execute("""SELECT COUNT(*) FROM (
             SELECT endpoint_id, block_height, COUNT(*) n FROM block_observations
             GROUP BY endpoint_id, block_height HAVING n > 1)""").fetchone()[0]
