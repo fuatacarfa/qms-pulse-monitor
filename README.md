@@ -89,7 +89,7 @@ Requirements: Python 3.12 or newer.
 
    ```powershell
    $env:QMS_ADMIN_USERNAME = "your-admin-username"
-   $env:QMS_ADMIN_PASSWORD = "use-a-long-random-password"
+   $env:QMS_ADMIN_PASSWORD = "<LOCAL_ONLY_PASSWORD>"
    ```
 
 5. Start the application:
