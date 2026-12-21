@@ -1613,33 +1613,31 @@ html[data-theme="dark"] .event-row.severity-resolved .event-row-status{backgroun
 
 
 /* Compact technical panels: retain full data, hide raw output until requested. */
-.compact-card{padding:14px 16px;position:relative}
-.compact-card.anomaly-open{z-index:30}
-.anomaly-details{position:static}
+.compact-card{padding:14px 16px}
+.anomaly-summary-row{min-height:34px}
+.anomaly-details{margin-top:7px}
 .anomaly-details[open] #anomalies{
-  position:absolute;
-  z-index:40;
-  top:calc(100% + 7px);
-  right:16px;
-  width:min(680px,calc(100% - 32px));
-  max-height:min(52vh,360px);
+  position:static;
+  display:block;
+  width:100%;
+  max-height:250px;
   overflow:auto;
-  padding:12px 15px;
-  margin:0;
+  overscroll-behavior:contain;
+  padding:4px 12px;
+  margin:7px 0 0;
   background:var(--surface);
   color:var(--ink);
   border:1px solid var(--line);
-  border-radius:11px;
-  box-shadow:0 14px 36px rgba(22,30,24,.18);
+  border-radius:8px;
 }
-.anomaly-details[open] #anomalies>div{padding:9px 0!important}
+.anomaly-details[open] #anomalies>div{padding:8px 0!important}
 html[data-theme="dark"] .anomaly-details[open] #anomalies{
-  background:#1c2921;
-  border-color:#526457;
-  box-shadow:0 16px 40px rgba(0,0,0,.42);
+  background:#131b16;
+  border-color:#45594b;
+  color:#d9e4dc;
 }
 @media(max-width:620px){
-  .anomaly-details[open] #anomalies{left:12px;right:12px;width:auto;max-height:55vh}
+  .anomaly-details[open] #anomalies{max-height:230px;padding:4px 9px}
 }
 .compact-intro{font-size:10px;line-height:1.45;color:var(--muted);margin-bottom:9px}
 .compact-panel-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:38px}
@@ -1659,7 +1657,12 @@ html[data-theme="dark"] .anomaly-details[open] #anomalies{
 .compact-details>summary:before{content:"+";display:grid;place-items:center;width:17px;height:17px;border:1px solid var(--line);border-radius:5px;font-size:12px;line-height:1;color:var(--muted)}
 .compact-details[open]>summary:before{content:"−"}
 .compact-details[open]>summary{color:var(--ink);margin-bottom:7px}
-.compact-details #anomalies{max-height:170px;overflow:auto;padding-right:6px}
+.anomaly-item{padding:8px 0;border-bottom:1px solid var(--line)}
+.anomaly-item:last-child{border-bottom:0}
+.anomaly-item-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.anomaly-item-heading strong{font-size:10px;color:var(--ink)}
+.anomaly-time{font-size:9px;font-weight:700;color:var(--muted);white-space:nowrap}
+.anomaly-message{font-size:10px;line-height:1.5;color:var(--muted);margin-top:3px}
 .compact-details #integrity,.compact-details #report{display:block;max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--surface-inset,var(--soft));border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:10px;line-height:1.5;margin:7px 0 0}
 html[data-theme="dark"] .compact-summary-count{background:#26332a;border-color:#45594b;color:#c1cec5}
 html[data-theme="dark"] .compact-summary-count.warning{background:#3a321f;border-color:#625332;color:#e3cc8a}
@@ -1734,13 +1737,13 @@ html[data-theme="dark"] .compact-details[open]>summary{color:#eef4ef}
 <div class="section">ANOMALY DETECTION</div>
 <div class="card compact-card">
   <div class="compact-intro">Transparent heuristic flags · not protocol-level fault diagnosis</div>
-  <div class="compact-panel-row">
+  <div class="compact-panel-row anomaly-summary-row">
     <div class="compact-summary" id="anomalySummary">Checking recent network observations…</div>
-    <details class="compact-details anomaly-details">
-      <summary id="anomalyDetailsLabel">View anomaly details</summary>
-      <div id="anomalies" class="note">Loading anomaly checks…</div>
-    </details>
   </div>
+  <details class="compact-details anomaly-details">
+    <summary id="anomalyDetailsLabel">View anomaly details</summary>
+    <div id="anomalies" class="note">Loading anomaly checks…</div>
+  </details>
 </div>
 <div class="section">DATA INTEGRITY</div>
 <div class="card compact-card">
@@ -1945,23 +1948,16 @@ function renderNetworkEvents(payload){
   }
 }
 
-// Keep anomaly detail content in a floating, dismissible panel so it does not push the page down.
-function initAnomalyPopover(){
+// Native inline accordion: details stay inside their own card and never cover other sections.
+function initAnomalyDetails(){
   const details=document.querySelector('.anomaly-details');
   if(!details || details.dataset.bound==='1')return;
   details.dataset.bound='1';
-  const card=details.closest('.compact-card');
-  details.addEventListener('toggle',()=>{
-    if(card)card.classList.toggle('anomaly-open',details.open);
-  });
-  document.addEventListener('click',event=>{
-    if(details.open && !details.contains(event.target))details.open=false;
-  });
   document.addEventListener('keydown',event=>{
     if(event.key==='Escape' && details.open)details.open=false;
   });
 }
-initAnomalyPopover();
+initAnomalyDetails();
 
 function drawHealthHistory(rows){
   window.__qmsHealthHistoryRows=rows||[];
@@ -2022,7 +2018,12 @@ if(anomalySummary){
     : '<span class="compact-summary-count success">No recent anomaly flags</span>';
 }
 set('anomalyDetailsLabel',(i.anomalies||[]).length?'View anomaly details ('+(i.anomalies||[]).length+')':'View anomaly details');
-document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
+document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.map(x=>{
+  const severity=String(x.severity||'info').toLowerCase();
+  const when=x.timestamp?new Date(x.timestamp):null;
+  const formatted=when&&!Number.isNaN(when.getTime())?when.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',timeZone:'UTC'})+' UTC':'Time unavailable';
+  return `<div class="anomaly-item"><div class="anomaly-item-heading"><strong>${esc(severity.toUpperCase())} · ${esc(x.type)}</strong><span class="anomaly-time">${esc(formatted)}</span></div><div class="anomaly-message">${esc(x.message)}</div></div>`;
+}).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
 refresh();setInterval(refresh,5000);
 </script></body></html>
 """
