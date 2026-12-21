@@ -1,2 +1,12 @@
+[project]
+name = "qms-pulse-monitor"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115,<1.0",
+  "uvicorn[standard]>=0.30,<1.0",
+  "requests>=2.32,<3.0",
+]
+
 [tool.vercel]
 entrypoint = "main_v3_5:app"
