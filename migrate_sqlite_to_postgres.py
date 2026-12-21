@@ -129,14 +129,14 @@ def migrate(source_path: str, database_url: str) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description="Copy QMS Pulse SQLite history into PostgreSQL.")
     parser.add_argument("--source", default="qms_pulse_v3.db", help="Path to the existing SQLite database")
-    parser.add_argument("--database-url", default=os.getenv("DATABASE_URL"), help="PostgreSQL URL; normally use DATABASE_URL env var")
     args = parser.parse_args()
+    database_url = os.getenv("DATABASE_URL")
 
-    if not args.database_url:
+    if not database_url:
         print("DATABASE_URL is not set. Set it to the Railway PostgreSQL connection URL.", file=sys.stderr)
         return 2
 
-    migrate(args.source, args.database_url)
+    migrate(args.source, database_url)
     return 0
 
 
