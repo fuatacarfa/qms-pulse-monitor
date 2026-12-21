@@ -2,6 +2,7 @@ from fastapi import FastAPI, HTTPException, Depends, Request
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.middleware.cors import CORSMiddleware
 import os
+import re
 import secrets
 from fastapi.responses import HTMLResponse, StreamingResponse
 from contextlib import asynccontextmanager
@@ -35,6 +36,35 @@ AUTH_LOCK_SECONDS = 300
 
 def utc_now():
     return datetime.now(timezone.utc).isoformat()
+
+
+def redact_sensitive_text(value, limit=500):
+    """Remove full URLs and common credential-like values before public exposure."""
+    if value is None:
+        return None
+    text = str(value)
+    text = re.sub(r"https?://[^\\s<>'\"\\])},]+", "[RPC URL redacted]", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"(?i)\\b(api[_-]?key|access[_-]?token|token|secret|password|authorization)\\b(\\s*[:=]\\s*)([^&\\s,;]+)",
+        r"\\1\\2[REDACTED]",
+        text,
+    )
+    return text[:limit]
+
+
+def safe_csv_cell(value):
+    """Prevent spreadsheet formula execution from user-controlled text fields."""
+    if isinstance(value, str) and value.lstrip().startswith(("=", "+", "-", "@", "\\t", "\\r")):
+        return "'" + value
+    return value
+
+
+class SafeCSVWriter:
+    def __init__(self, writer):
+        self.writer = writer
+
+    def writerow(self, row):
+        self.writer.writerow([safe_csv_cell(value) for value in row])
 
 
 def rpc_post(url, payload, timeout=10, attempts=3):
@@ -296,7 +326,7 @@ def test_endpoint(endpoint):
     except Exception as error:
         return (
             endpoint["id"], checked, 0,
-            None, None, None, str(error)[:500]
+            None, None, None, redact_sensitive_text(error, limit=500)
         )
 
 
@@ -324,10 +354,10 @@ def monitor_loop():
                         record_finality(endpoint, result[4])
                     except Exception as exc:
                         with runtime_lock:
-                            last_error = f"Supplementary block/finality collection: {str(exc)[:300]}"
+                            last_error = redact_sensitive_text(f"Supplementary block/finality collection: {exc}", limit=300)
                 elif result[6]:
                     with runtime_lock:
-                        last_error = str(result[6])[:300]
+                        last_error = redact_sensitive_text(result[6], limit=300)
             with runtime_lock:
                 last_cycle_at = utc_now()
                 if cycle_had_success:
@@ -344,7 +374,7 @@ def monitor_loop():
         except Exception as exc:
             with runtime_lock:
                 last_cycle_at = utc_now()
-                last_error = str(exc)[:300]
+                last_error = redact_sensitive_text(exc, limit=300)
                 consecutive_failures += 1
         stop_event.wait(10)
 
@@ -446,7 +476,12 @@ def list_endpoints():
         FROM endpoints e ORDER BY e.id
         """).fetchall()
 
-    return [dict(row) for row in rows]
+    public_rows = [dict(row) for row in rows]
+    # Endpoint URLs may contain provider API keys in their path or query string.
+    # The public dashboard only needs status/metrics, never the upstream secret URL.
+    for row in public_rows:
+        row["url"] = "Configured RPC endpoint (URL hidden)"
+    return public_rows
 
 
 @app.post("/api/endpoints")
@@ -454,13 +489,24 @@ def add_endpoint(data: dict, credentials: HTTPBasicCredentials = Depends(require
     name = str(data.get("name", "")).strip()
     url = str(data.get("url", "")).strip()
 
-    parsed = urlparse(url)
-
     if not name or not url:
         raise HTTPException(400, "Name and URL are required")
+    if len(name) > 80:
+        raise HTTPException(400, "Endpoint name must be 80 characters or fewer")
+    if len(url) > 2048:
+        raise HTTPException(400, "Endpoint URL is too long")
 
-    if parsed.scheme != "https" or not parsed.hostname:
+    try:
+        parsed = urlparse(url)
+        hostname = parsed.hostname
+        _ = parsed.port  # Validate malformed port values.
+    except ValueError:
         raise HTTPException(400, "Use a valid HTTPS RPC URL")
+
+    if parsed.scheme.lower() != "https" or not hostname:
+        raise HTTPException(400, "Use a valid HTTPS RPC URL")
+    if parsed.username or parsed.password or parsed.fragment:
+        raise HTTPException(400, "RPC URLs must not contain embedded credentials or fragments")
 
     try:
         with connect_db() as db:
@@ -554,7 +600,7 @@ def reliability_status():
         "last_persisted_check_at": latest_db_check,
         "seconds_since_last_check": age_seconds,
         "consecutive_failed_cycles": failures,
-        "last_error": error,
+        "last_error": redact_sensitive_text(error),
         "stored_measurements": total,
         "sampling_interval_seconds": 10,
         "retry_policy": {"attempts": 3, "backoff_seconds": [0.5, 1.0]},
@@ -961,7 +1007,7 @@ def data_integrity():
 def export_csv():
     """Export RPC checks and block-time evidence in one auditable CSV."""
     output = io.StringIO()
-    writer = csv.writer(output)
+    writer = SafeCSVWriter(csv.writer(output))
     writer.writerow([
         "Record type", "Endpoint ID", "Endpoint name", "Timestamp",
         "Online", "Latency ms", "Block height", "Chain ID", "Error",
@@ -1000,7 +1046,7 @@ def export_csv():
         writer.writerow([
             "rpc_check", row["endpoint_id"], row["endpoint_name"],
             row["checked_at"], row["online"], row["latency_ms"],
-            row["block_height"], row["chain_id"], row["error"],
+            row["block_height"], row["chain_id"], redact_sensitive_text(row["error"]),
             "", "", "", "", "", "", "", ""
         ])
 
