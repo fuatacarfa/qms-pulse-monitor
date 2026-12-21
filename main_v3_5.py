@@ -1063,8 +1063,26 @@ body{background:var(--bg)}
 @media(max-width:900px){.history-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:760px){main{padding:22px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two,.history-grid{grid-template-columns:1fr}.form{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.value{font-size:24px}}
+/* QMS Pulse masthead refresh */
+.masthead{display:flex;justify-content:space-between;align-items:center;gap:28px;padding:4px 0 27px;margin-bottom:2px;border-bottom:1px solid var(--line)}
+.brand-lockup{display:flex;align-items:center;gap:15px;min-width:0}
+.brand-mark{width:54px;height:54px;flex:0 0 54px;display:grid;place-items:center;background:#292a27;color:#f3f2ed;border-radius:13px;box-shadow:0 5px 14px rgba(41,42,39,.10)}
+.brand-mark svg{width:37px;height:37px}
+.brand-copy{min-width:0}
+.brand-eyebrow{font-size:9px;font-weight:800;letter-spacing:2px;color:#7a7a72;margin-bottom:5px}
+.brand-title{font-size:32px;line-height:1;font-weight:850;letter-spacing:1.1px;color:var(--ink)}
+.brand-title span{font-weight:450;letter-spacing:2px}
+.brand-subtitle{font-size:12px;line-height:1.4;color:var(--muted);margin-top:8px;letter-spacing:.1px}
+.header-right{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.environment-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:7px;padding:9px 11px;background:rgba(243,242,237,.72);font-size:10px;font-weight:800;letter-spacing:1.1px;color:#5f625c;white-space:nowrap}
+.environment-dot{width:7px;height:7px;border-radius:50%;background:#9fc2b5;box-shadow:0 0 0 3px rgba(159,194,181,.18)}
+.status-pill{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:10px;font-weight:750;letter-spacing:.8px;padding:9px 12px}
+.status-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(40,115,79,.12)}
+.status-pill.is-error:before{background:var(--bad);box-shadow:0 0 0 3px rgba(168,50,39,.12)}
+@media(max-width:760px){header.masthead{align-items:flex-start;flex-direction:column;gap:16px;padding-bottom:20px}.header-right{width:100%;justify-content:space-between;flex-wrap:wrap}.brand-title{font-size:29px}}
+@media(max-width:420px){.brand-mark{width:46px;height:46px;flex-basis:46px;border-radius:11px}.brand-mark svg{width:32px;height:32px}.brand-lockup{gap:12px}.brand-title{font-size:26px}.brand-eyebrow{font-size:8px;letter-spacing:1.5px}.brand-subtitle{font-size:11px}}
 </style></head><body><main>
-<header><div><div class="logo">QMS <span>PULSE</span></div><div class="muted">Network observability · Testnet 2</div></div><div class="actions"><div class="pill" id="connection">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></header>
+<header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
 <div class="section">NETWORK HEALTH SCORE</div><div class="card"><div class="actions"><div><div class="label">COMPOSITE NETWORK HEALTH</div><div class="value" id="healthScore">-- / 100</div><div class="sub" id="healthStatus">Waiting for measurement data</div></div><div class="pill" id="healthCoverage">0% weight available</div></div><div class="grid" id="healthComponents" style="margin-top:16px"></div><div class="note" id="healthMethod" style="margin-top:12px">Weighted score from RPC availability, RPC latency, block production and finality. Heuristic indicator, not an official QMS score.</div></div>
 <div class="section">NETWORK HEALTH TREND · LAST 24 HOURS</div><div class="card"><svg id="healthHistoryChart" viewBox="0 0 600 180" role="img" aria-label="Network health score history over the last 24 hours" style="width:100%;height:auto"><text x="12" y="28" fill="#70757b" font-size="13">Waiting for persisted score samples</text></svg><div class="grid" style="margin-top:12px"><div class="card metric"><div class="label">24H AVERAGE</div><div class="value" id="health24Average">--</div></div><div class="card metric"><div class="label">24H LOW / HIGH</div><div class="value" id="health24Range">--</div></div><div class="card metric"><div class="label">VS PREVIOUS 24H</div><div class="value" id="health24Change">--</div><div class="sub" id="health24Note">Waiting for previous-day samples</div></div></div><div class="note" id="healthHistoryNote" style="margin-top:10px">Scores are stored once per successful monitoring cycle. Historical tracking starts with this feature; earlier scores are not backfilled.</div></div>
@@ -1143,7 +1161,7 @@ async function api(url,options={}){
   if(!r.ok)throw new Error(d.detail||'Request failed');
   return d
 }
-function set(id,v){document.getElementById(id).textContent=v}
+function set(id,v){const el=document.getElementById(id);el.textContent=v;if(id==='connection')el.classList.toggle('is-error',v==='API ERROR')}
 async function control(a){try{await api('/api/benchmark/'+a,{method:'POST'});await refresh()}catch(e){alert(e.message)}}
 async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,url:url.value})});e.target.reset();await refresh()}catch(x){alert(x.message)}}
 async function removeEndpoint(id){if(!confirm('Delete this endpoint and its measurements?'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){alert(e.message)}}
