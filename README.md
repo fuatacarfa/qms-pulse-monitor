@@ -73,6 +73,8 @@ The dashboard and measurement endpoints are public and read-only. State-changing
 
 ## Local development
 
+> **Local-only credentials:** The commands in this section configure credentials for an instance running on your own computer. They do not change, reveal, or grant access to the hosted QMS Pulse administrator account. Hosted administrator credentials are configured separately as protected environment variables in Railway and can only be changed by someone with authorized access to the Railway project. Never put hosted credentials in this repository, in `.env`, or in a public issue.
+
 Requirements: Python 3.12 or newer.
 
 1. Clone the repository and enter the project directory.
