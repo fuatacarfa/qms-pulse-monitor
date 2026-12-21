@@ -748,7 +748,7 @@ def dashboard():
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>QMS Pulse V3.5</title>
 <style>
-:root{--bg:#e3e1da;--surface:#eeece6;--ink:#292a27;--muted:#73736d;--line:#d1cfc6;--soft:#dedcd4;--good:#28734f;--bad:#a83227}
+:root{--bg:#e8e8e3;--surface:#f3f2ed;--ink:#292a27;--muted:#73736d;--line:#d8d8d0;--soft:#e3e3dc;--good:#28734f;--bad:#a83227}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
 main{max-width:1180px;margin:auto;padding:34px 28px 60px}header{display:flex;justify-content:space-between;align-items:center;gap:18px;border-bottom:1px solid var(--line);padding-bottom:24px}
 .logo{font-size:27px;font-weight:800;letter-spacing:1.5px}.logo span{font-weight:400}.muted{color:var(--muted);font-size:13px;margin-top:7px}
@@ -757,13 +757,13 @@ main{max-width:1180px;margin:auto;padding:34px 28px 60px}header{display:flex;jus
 .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:0 2px 8px rgba(48,42,30,.035)}
 .actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.status{margin-right:auto;color:var(--muted);font-size:13px}
 button,.export{border:1px solid var(--ink);border-radius:7px;padding:10px 14px;background:var(--ink);color:#fff;font-weight:650;cursor:pointer;text-decoration:none;font-size:13px}
-button.secondary,.export{background:#e5e3dc;color:var(--ink);border-color:#d1cfc6}button.danger{background:#fff;color:var(--bad);border-color:#e5c7c4}
+button.secondary,.export{background:#eeeeea;color:var(--ink);border-color:#d8d8d0}button.danger{background:#fff;color:var(--bad);border-color:#e5c7c4}
 .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.metric{min-height:112px}.label{font-size:10px;letter-spacing:1.3px;color:var(--muted);font-weight:700}.value{font-size:27px;font-weight:750;letter-spacing:-.6px;margin-top:17px}.sub{font-size:11px;color:var(--muted);margin-top:5px}
-.form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px}input{background:#e8e6df;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--ink);min-width:0}
+.form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px}input{background:#f0f0eb;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--ink);min-width:0}
 .endpoint{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:15px 0}.endpoint small{display:block;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.good{color:var(--good)}.bad{color:var(--bad)}
 .note{font-size:12px;color:var(--muted);line-height:1.6}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 #anomalies{max-height:190px;overflow:auto;padding-right:6px}
-#integrity,#report{max-height:170px;overflow:auto;background:#e3e1da;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.45;margin-top:10px!important}
+#integrity,#report{max-height:170px;overflow:auto;background:#e7e7e1;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.45;margin-top:10px!important}
 #anomalies>div{padding:7px 0!important}
 .card .actions .status{font-size:12px}
 body{background:var(--bg)}
@@ -771,11 +771,12 @@ body{background:var(--bg)}
 .auth-dialog{background:var(--surface)}
 .auth-dialog input{background:#eee8da}
 .auth-backdrop{position:fixed;inset:0;background:rgba(12,18,20,.58);display:none;align-items:center;justify-content:center;padding:20px;z-index:9999}
-.auth-backdrop.open{display:flex}.auth-dialog{width:min(100%,390px);background:#eeece6;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.22)}
+.auth-backdrop.open{display:flex}.auth-dialog{width:min(100%,390px);background:#f3f2ed;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.22)}
 .auth-dialog h2{font-size:19px;margin:0 0 7px}.auth-dialog p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 18px}
 .auth-dialog label{display:block;font-size:12px;font-weight:700;color:#50565c;margin:12px 0 6px}
 .auth-dialog input{width:100%;font-size:14px}.auth-error{display:none;background:#fff1f0;border:1px solid #f2c5c1;color:#a32118;padding:10px 12px;border-radius:7px;font-size:12px;margin:12px 0}
 .auth-error.show{display:block}.auth-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
+*{scrollbar-color:#c4c5bf #e7e7e1;scrollbar-width:thin}*::-webkit-scrollbar{width:9px;height:9px}*::-webkit-scrollbar-track{background:#e7e7e1;border-radius:8px}*::-webkit-scrollbar-thumb{background:#c4c5bf;border:2px solid #e7e7e1;border-radius:8px}*::-webkit-scrollbar-thumb:hover{background:#aeb0a9}
 @media(max-width:760px){main{padding:22px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.form{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.value{font-size:24px}}
 </style></head><body><main>
