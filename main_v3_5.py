@@ -769,7 +769,26 @@ button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--lin
 <div class="section">MONITORING RELIABILITY</div><div class="card"><div class="grid"><div><div class="label">MONITORING STATUS</div><div class="value" id="relStatus">--</div></div><div><div class="label">LAST PERSISTED CHECK</div><div class="value" id="relAge">--</div></div><div><div class="label">CONSECUTIVE FAILED CYCLES</div><div class="value" id="relFailures">--</div></div></div><div class="note" id="relNote" style="margin-top:12px">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div></div>
 <div class="section">MEASUREMENT NOTES</div><div class="card note">Finality is read from the standard eth_getBlockByNumber RPC tag "finalized". Finality lag is the difference between latest and finalized block heights. Timestamp gap is the difference between those blocks' on-chain timestamps; it is not the exact wall-clock finalization duration. QMS documents that "safe" and "finalized" both return the latest finalized block on Testnet 2. Data is sampled every 10 seconds while monitoring is active.</div>
 </main><script>
-async function api(url,options={}){const r=await fetch(url,options);const d=await r.json();if(!r.ok)throw new Error(d.detail||'Request failed');return d}
+let adminAuth=null;
+async function api(url,options={}){
+  let r=await fetch(url,options);
+  if(r.status===401 && ['/api/benchmark/start','/api/benchmark/stop'].includes(url) || r.status===401 && (url==='/api/endpoints' || url.startsWith('/api/endpoints/'))){
+    if(!adminAuth){
+      const username=prompt('QMS Pulse admin username:');
+      if(username===null)throw new Error('Admin login cancelled');
+      const password=prompt('QMS Pulse admin password:');
+      if(password===null)throw new Error('Admin login cancelled');
+      adminAuth='Basic '+btoa(unescape(encodeURIComponent(username+':'+password)));
+    }
+    const headers=new Headers(options.headers||{});
+    headers.set('Authorization',adminAuth);
+    r=await fetch(url,{...options,headers});
+    if(r.status===401){adminAuth=null;throw new Error('Invalid admin credentials. Please try again.');}
+  }
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.detail||'Request failed');
+  return d
+}
 function set(id,v){document.getElementById(id).textContent=v}
 async function control(a){try{await api('/api/benchmark/'+a,{method:'POST'});await refresh()}catch(e){alert(e.message)}}
 async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,url:url.value})});e.target.reset();await refresh()}catch(x){alert(x.message)}}
