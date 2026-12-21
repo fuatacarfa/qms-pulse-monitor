@@ -1,0 +1,2 @@
+[tool.vercel]
+entrypoint = "main_v3_5:app"
