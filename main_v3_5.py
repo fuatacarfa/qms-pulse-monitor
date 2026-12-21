@@ -1613,7 +1613,34 @@ html[data-theme="dark"] .event-row.severity-resolved .event-row-status{backgroun
 
 
 /* Compact technical panels: retain full data, hide raw output until requested. */
-.compact-card{padding:14px 16px}
+.compact-card{padding:14px 16px;position:relative}
+.compact-card.anomaly-open{z-index:30}
+.anomaly-details{position:static}
+.anomaly-details[open] #anomalies{
+  position:absolute;
+  z-index:40;
+  top:calc(100% + 7px);
+  right:16px;
+  width:min(680px,calc(100% - 32px));
+  max-height:min(52vh,360px);
+  overflow:auto;
+  padding:12px 15px;
+  margin:0;
+  background:var(--surface);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:11px;
+  box-shadow:0 14px 36px rgba(22,30,24,.18);
+}
+.anomaly-details[open] #anomalies>div{padding:9px 0!important}
+html[data-theme="dark"] .anomaly-details[open] #anomalies{
+  background:#1c2921;
+  border-color:#526457;
+  box-shadow:0 16px 40px rgba(0,0,0,.42);
+}
+@media(max-width:620px){
+  .anomaly-details[open] #anomalies{left:12px;right:12px;width:auto;max-height:55vh}
+}
 .compact-intro{font-size:10px;line-height:1.45;color:var(--muted);margin-bottom:9px}
 .compact-panel-row{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:38px}
 .compact-summary{font-size:11px;font-weight:750;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
@@ -1895,7 +1922,7 @@ function renderNetworkEvents(payload){
     return;
   }
   const expanded=window.__qmsEventsExpanded;
-  const visible=expanded?items:items.slice(0,6);
+  const visible=expanded?items:items.slice(0,3);
   list.classList.toggle('is-expanded',expanded);
   list.innerHTML=visible.map(item=>{
     const severity=['error','warning','resolved'].includes(item.severity)?item.severity:'info';
@@ -1917,6 +1944,24 @@ function renderNetworkEvents(payload){
     };
   }
 }
+
+// Keep anomaly detail content in a floating, dismissible panel so it does not push the page down.
+function initAnomalyPopover(){
+  const details=document.querySelector('.anomaly-details');
+  if(!details || details.dataset.bound==='1')return;
+  details.dataset.bound='1';
+  const card=details.closest('.compact-card');
+  details.addEventListener('toggle',()=>{
+    if(card)card.classList.toggle('anomaly-open',details.open);
+  });
+  document.addEventListener('click',event=>{
+    if(details.open && !details.contains(event.target))details.open=false;
+  });
+  document.addEventListener('keydown',event=>{
+    if(event.key==='Escape' && details.open)details.open=false;
+  });
+}
+initAnomalyPopover();
 
 function drawHealthHistory(rows){
   window.__qmsHealthHistoryRows=rows||[];
@@ -1977,7 +2022,7 @@ if(anomalySummary){
     : '<span class="compact-summary-count success">No recent anomaly flags</span>';
 }
 set('anomalyDetailsLabel',(i.anomalies||[]).length?'View anomaly details ('+(i.anomalies||[]).length+')':'View anomaly details');
-document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
+document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.map(x=>`<div style="padding:9px 0;border-bottom:1px solid var(--line)"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
 refresh();setInterval(refresh,5000);
 </script></body></html>
 """
