@@ -64,7 +64,7 @@ The following read endpoints are available through the dashboard domain:
 | `/api/report` | JSON health report |
 | `/api/export` | CSV measurement export |
 
-The dashboard and measurement endpoints are public and read-only. The public endpoint listing deliberately hides upstream RPC URLs because providers sometimes embed API credentials in URL paths or query strings. State-changing administrative endpoints require HTTP Basic Authentication:
+The dashboard and measurement endpoints are public and read-only. The public endpoint listing deliberately hides upstream RPC URLs because providers sometimes embed API credentials in URL paths or query strings. CSV export is bounded to the most recent 10,000 records per measurement table, and up to 10 active RPC endpoints can be monitored. State-changing administrative endpoints require HTTP Basic Authentication:
 
 - `POST /api/benchmark/start`
 - `POST /api/benchmark/stop`
