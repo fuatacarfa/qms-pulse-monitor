@@ -1,58 +1,114 @@
 # QMS Pulse
 
-QMS Pulse is a network observability project for QMS Testnet 2.
+**A live network observability dashboard for QMS Testnet 2.**
 
-The project is intended to collect and analyze network measurements over time, including:
+QMS Pulse is an independent developer-tooling project that collects, stores, and visualizes network health measurements from the QMS Testnet 2 JSON-RPC endpoint.
 
-- JSON-RPC availability and response latency
-- Block production intervals
-- Finality-related observations
-- Reliability signals and consecutive failures
-- Historical measurements and anomaly indicators
+- **Live dashboard:** https://qms-pulse-monitor.vercel.app/
+- **Source code:** https://github.com/fuatacarfa/qms-pulse-monitor
+- **Network:** QMS Testnet 2
+- **Primary RPC:** https://rpc.testnet.qms.finance
 
-## Project status
+## What it monitors
 
-Development is in progress. The current application is a FastAPI-based prototype with SQLite storage. Deployment architecture and production hardening are planned separately.
+QMS Pulse samples the network on a nominal 10-second cadence and tracks:
 
-## Local development
+- **RPC availability and latency:** successful and failed JSON-RPC checks, average, median, and p95 response times.
+- **Block production:** observed block heights, consecutive block intervals, and delayed intervals.
+- **Finality:** latest and finalized block heights, block lag, and the timestamp gap between the corresponding blocks.
+- **Reliability:** persisted checks, consecutive failed monitoring cycles, retry outcomes, and monitoring status.
+- **Network health history:** a rolling 24-hour score history with average, low/high range, and historical visualization.
+- **Anomaly indicators and data integrity:** transparent rule-based alerts plus read-only consistency checks for stored observations.
 
-1. Create and activate a Python virtual environment.
-2. Install dependencies:
+The public dashboard also exposes CSV measurements and JSON health/integrity reports.
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+## Network Health Score
 
-3. Copy `.env.example` to `.env` and set your own admin username and a long, unique password.
-4. Export those values into your shell environment before starting the app. The application reads `QMS_ADMIN_USERNAME` and `QMS_ADMIN_PASSWORD` from the process environment; it does not automatically load `.env`.
-5. Start the app:
+The dashboard calculates a composite, 0–100 observability indicator from four dimensions:
 
-   ```bash
-   uvicorn main_v3_5:app --host 127.0.0.1 --port 8000
-   ```
+| Dimension | Weight |
+| --- | ---: |
+| RPC availability | 35% |
+| RPC latency | 20% |
+| Block production | 25% |
+| Finality observations | 20% |
 
-The dashboard is available at `http://127.0.0.1:8000`.
+Weights are renormalized when a dimension has no samples. This is a **QMS Pulse heuristic**, not an official QMS Network score or a protocol-level diagnosis.
 
-## Access control
+Finality lag is measured as the difference between the latest and finalized block heights. The timestamp gap is derived from the on-chain timestamps of those blocks; it is **not** presented as exact wall-clock finalization duration. Block intervals are calculated from directly consecutive observed block heights.
 
-Dashboard and measurement endpoints are read-only and public by design. The following state-changing endpoints require HTTP Basic Authentication:
+## Current architecture
+
+- **Application and API:** Python 3.12, FastAPI, and Uvicorn, deployed on Railway.
+- **Monitoring:** an automatically started in-process monitoring worker in the API service. It records observations continuously while the service is running.
+- **Hosted storage:** PostgreSQL, connected through `DATABASE_URL`.
+- **Local development storage:** SQLite fallback when `DATABASE_URL` is not set.
+- **Public access:** the dashboard is available through the Vercel project domain, with the FastAPI service providing the application and API responses.
+
+The hosted monitoring worker currently runs inside a single API service instance. It is not a separately scaled worker service.
+
+## Public API
+
+The following read endpoints are available through the dashboard domain:
+
+| Endpoint | Description |
+| --- | --- |
+| `/api/benchmark/status` | Monitoring state |
+| `/api/reliability` | Worker status, last check, failures, and stored measurement count |
+| `/api/stats` | RPC latency and success statistics |
+| `/api/block-times` | Block interval statistics |
+| `/api/finality` | Latest/finalized height and finality observations |
+| `/api/health-score` | Current composite health score and dimensions |
+| `/api/health-score/history` | Persisted score history for the last 24 hours |
+| `/api/integrity` | Read-only data integrity checks |
+| `/api/report` | JSON health report |
+| `/api/export` | CSV measurement export |
+
+The dashboard and measurement endpoints are public and read-only. State-changing administrative endpoints require HTTP Basic Authentication:
 
 - `POST /api/benchmark/start`
 - `POST /api/benchmark/stop`
 - `POST /api/endpoints`
 - `DELETE /api/endpoints/{endpoint_id}`
 
-Set `QMS_ADMIN_USERNAME` and `QMS_ADMIN_PASSWORD` as server environment variables. Do not commit real credentials or a real `.env` file.
+## Local development
 
-HTTP Basic Authentication must only be used over HTTPS when the application is exposed beyond localhost. Before public production deployment, add HTTPS, rate limiting, secure secret management, and a separate persistent database/worker architecture.
+Requirements: Python 3.12 or newer.
 
-## Planned architecture
+1. Clone the repository and enter the project directory.
+2. Create and activate a virtual environment.
+3. Install dependencies:
 
-- FastAPI backend and monitoring worker
-- Persistent measurement storage (PostgreSQL planned for hosted deployment)
-- Read-only public dashboard
-- Restricted administrative controls
+   ```bash
+   pip install -r requirements.txt
+   ```
 
-## Security
+4. Set administrator credentials in the process environment. For PowerShell:
 
-Do not commit API keys, credentials, local database files, environment files, personal data, or backup files.
+   ```powershell
+   $env:QMS_ADMIN_USERNAME = "your-admin-username"
+   $env:QMS_ADMIN_PASSWORD = "use-a-long-random-password"
+   ```
+
+5. Start the application:
+
+   ```bash
+   python -m uvicorn main_v3_5:app --host 127.0.0.1 --port 8000
+   ```
+
+6. Open http://127.0.0.1:8000.
+
+Without `DATABASE_URL`, local development uses the `qms_pulse_v3.db` SQLite file. To use PostgreSQL locally, set `DATABASE_URL` to a PostgreSQL connection string before starting the app.
+
+## Reliability and security notes
+
+- Transient RPC failures are retried up to three times with bounded backoff; failed checks are retained as observations.
+- Monitoring status and persisted measurements are exposed separately so that process status is not confused with historical availability.
+- HTTP Basic Authentication is intended to protect state-changing controls and must only be used over HTTPS outside localhost.
+- Never commit real credentials, `.env` files, API keys, local database files, personal data, or backups.
+
+## Project status
+
+QMS Pulse is live on QMS Testnet 2 and actively collecting network observations. Historical score tracking begins from the time the feature is deployed; older scores are not reconstructed. The project is under active development, and its health indicators are intended for transparent monitoring rather than as protocol guarantees.
+
+QMS Pulse is an independent community-built tool and is not an official QMS Network product.
