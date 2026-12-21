@@ -2442,6 +2442,148 @@ html[data-theme="dark"] .reliability-metric+.reliability-metric,
 html[data-theme="dark"] .reliability-footnote{border-color:#3d3d3d}
 html[data-theme="dark"] #relStatus{color:#b9c6b9}
 
+
+/* Network health panel: a restrained color hierarchy for dark mode. */
+html[data-theme="dark"] .health-panel{
+  background:
+    radial-gradient(ellipse at 82% 0%,rgba(151,174,158,.075),transparent 38%),
+    linear-gradient(145deg,#242724 0%,#202220 58%,#222421 100%);
+  border-color:#454a43;
+  box-shadow:0 12px 34px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.025);
+}
+html[data-theme="dark"] .health-panel-head .health-kicker{color:#b5c2b6}
+html[data-theme="dark"] .health-heading{color:#f0f0eb}
+html[data-theme="dark"] .health-intro{color:#bdc2ba}
+html[data-theme="dark"] .health-score-block{
+  position:relative;
+  overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 42%,rgba(143,177,151,.12),transparent 48%),
+    linear-gradient(160deg,#2d342e 0%,#242824 65%,#20231f 100%);
+  border:1px solid #505b50;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 8px 22px rgba(0,0,0,.12);
+}
+html[data-theme="dark"] .health-score-caption{color:#c2cec2}
+html[data-theme="dark"] .health-ring-track{stroke:rgba(206,216,204,.16)}
+html[data-theme="dark"] .health-ring-progress,
+html[data-theme="dark"] .health-ring-progress.excellent{
+  stroke:#a8c9af;
+  filter:drop-shadow(0 0 5px rgba(168,201,175,.22));
+}
+html[data-theme="dark"] .health-ring-progress.healthy{stroke:#c5ad7e}
+html[data-theme="dark"] .health-ring-progress.degraded{stroke:#d39a90}
+html[data-theme="dark"] .health-score-number{color:#f3f3ee}
+html[data-theme="dark"] .health-score-label,
+html[data-theme="dark"] .health-coverage{color:#c2c9c0}
+html[data-theme="dark"] .health-trend-block{
+  background:linear-gradient(150deg,#2b302b 0%,#252925 100%);
+  border-color:#4a5149;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+html[data-theme="dark"] .health-trend-title{color:#f0f0eb}
+html[data-theme="dark"] .health-kicker{color:#c1c9c0}
+html[data-theme="dark"] .health-sample-count{
+  color:#d2d7d0;
+  background:#303630;
+  border-color:#505a50;
+}
+html[data-theme="dark"]{
+  --chart-grid:#4b514a;
+  --chart-axis:#c8cec5;
+  --chart-series:#c0d0c2;
+}
+html[data-theme="dark"] .health-chart-axis{color:#c9cfc7}
+html[data-theme="dark"] .health-stat-grid{gap:9px}
+html[data-theme="dark"] .health-stat{
+  background:linear-gradient(145deg,#303530 0%,#292d29 100%);
+  border:1px solid #4b534a;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025);
+}
+html[data-theme="dark"] .health-stat:nth-child(1){
+  background:linear-gradient(145deg,#2d3730 0%,#292e2a 100%);
+  border-color:#506052;
+}
+html[data-theme="dark"] .health-stat:nth-child(2){
+  background:linear-gradient(145deg,#343039 0%,#2b292f 100%);
+  border-color:#5b5362;
+}
+html[data-theme="dark"] .health-stat:nth-child(3){
+  background:linear-gradient(145deg,#373329 0%,#2c2a25 100%);
+  border-color:#625740;
+}
+html[data-theme="dark"] .health-stat-label{color:#c4cbc2}
+html[data-theme="dark"] .health-stat-value{color:#f0f1eb}
+html[data-theme="dark"] .health-stat-sub{color:#c0c6bd}
+html[data-theme="dark"] .health-components-heading{color:#c5ccc3}
+html[data-theme="dark"] .health-component{
+  position:relative;
+  overflow:hidden;
+  background:linear-gradient(155deg,#303530 0%,#282c29 100%);
+  border:1px solid #485048;
+  border-top:2px solid #777d74;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.025),0 4px 12px rgba(0,0,0,.08);
+  transition:background .18s ease,border-color .18s ease,transform .18s ease;
+}
+html[data-theme="dark"] .health-component:nth-child(1){
+  border-top-color:#8fb6a0;
+  background:linear-gradient(155deg,#2e3831 0%,#292e2a 100%);
+}
+html[data-theme="dark"] .health-component:nth-child(2){
+  border-top-color:#b39eae;
+  background:linear-gradient(155deg,#353039 0%,#2b292e 100%);
+}
+html[data-theme="dark"] .health-component:nth-child(3){
+  border-top-color:#aaa0bd;
+  background:linear-gradient(155deg,#34313b 0%,#2a2930 100%);
+}
+html[data-theme="dark"] .health-component:nth-child(4){
+  border-top-color:#c1aa7b;
+  background:linear-gradient(155deg,#38342b 0%,#2c2a25 100%);
+}
+html[data-theme="dark"] .health-component:hover{
+  transform:translateY(-1px);
+  border-color:#62695f;
+}
+html[data-theme="dark"] .health-component .label{color:#c3cbc2}
+html[data-theme="dark"] .health-component-score{color:#f0f1eb}
+html[data-theme="dark"] .health-component .sub{color:#c4c9c1}
+html[data-theme="dark"] .health-component-meter{
+  height:6px;
+  background:#4a5049;
+  border-radius:999px;
+}
+html[data-theme="dark"] .health-component:nth-child(1) .health-component-meter span{
+  background:linear-gradient(90deg,#739b84,#a5cbb1);
+  box-shadow:0 0 8px rgba(143,182,160,.18);
+}
+html[data-theme="dark"] .health-component:nth-child(2) .health-component-meter span{
+  background:linear-gradient(90deg,#968295,#c4adbe);
+  box-shadow:0 0 8px rgba(179,158,174,.15);
+}
+html[data-theme="dark"] .health-component:nth-child(3) .health-component-meter span{
+  background:linear-gradient(90deg,#8f84a7,#b9aed0);
+  box-shadow:0 0 8px rgba(170,160,189,.15);
+}
+html[data-theme="dark"] .health-component:nth-child(4) .health-component-meter span{
+  background:linear-gradient(90deg,#9c875d,#d0b77f);
+  box-shadow:0 0 8px rgba(193,170,123,.16);
+}
+html[data-theme="dark"] .health-method{
+  color:#c1c7be;
+  border-color:#454c44;
+}
+html[data-theme="dark"] .health-history-note{color:#adb5ab}
+html[data-theme="dark"] .health-status-badge.excellent{
+  color:#c6ddca;
+  background:linear-gradient(135deg,#303a32,#2a302b);
+  border-color:#566b59;
+  box-shadow:0 0 14px rgba(143,182,160,.08);
+}
+@media(max-width:650px){
+  html[data-theme="dark"] .health-stat-grid{gap:7px}
+  html[data-theme="dark"] .health-component{box-shadow:inset 0 1px 0 rgba(255,255,255,.02)}
+}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup">
   <div class="brand-mark" aria-hidden="true">
