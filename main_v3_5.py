@@ -48,7 +48,12 @@ def redact_sensitive_text(value, limit=500):
     text = str(value)
     text = re.sub(r"https?://[^\s\"'<>]+", "[RPC URL redacted]", text, flags=re.IGNORECASE)
     text = re.sub(
-        r"(?i)\b(api[_-]?key|access[_-]?token|token|secret|password|authorization)\b(\s*[:=]\s*)([^&\s,;]+)",
+        r"(?i)\bauthorization\b(\s*[:=]\s*)(?:bearer|basic)\s+[^\s,;]+",
+        r"authorization\1[REDACTED]",
+        text,
+    )
+    text = re.sub(
+        r"(?i)\b(api[_-]?key|access[_-]?token|token|secret|password)\b(\s*[:=]\s*)([^&\s,;]+)",
         r"\1\2[REDACTED]",
         text,
     )
