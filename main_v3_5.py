@@ -514,7 +514,7 @@ def reliability_status():
     with connect_db() as db:
         latest = db.execute("SELECT checked_at FROM measurements ORDER BY id DESC LIMIT 1").fetchone()
         total = db.execute("SELECT COUNT(*) FROM measurements").fetchone()[0]
-        failed = db.execute("SELECT COUNT(*) FROM measurements WHERE online=0 ORDER BY id DESC LIMIT 100").fetchone()[0]
+        failed = db.execute("SELECT COUNT(*) FROM measurements WHERE online=0").fetchone()[0]
     latest_db_check = latest["checked_at"] if latest else None
     age_seconds = None
     if latest_db_check:
