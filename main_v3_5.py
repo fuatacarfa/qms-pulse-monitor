@@ -746,6 +746,12 @@ button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--lin
 .form{display:grid;grid-template-columns:1fr 2fr auto;gap:8px;margin-bottom:10px}input{background:#fff;border:1px solid var(--line);border-radius:7px;padding:11px;color:var(--ink);min-width:0}
 .endpoint{display:flex;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid var(--line);padding:15px 0}.endpoint small{display:block;color:var(--muted);margin-top:6px;overflow-wrap:anywhere}.good{color:var(--good)}.bad{color:var(--bad)}
 .note{font-size:12px;color:var(--muted);line-height:1.6}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.auth-backdrop{position:fixed;inset:0;background:rgba(12,18,20,.58);display:none;align-items:center;justify-content:center;padding:20px;z-index:9999}
+.auth-backdrop.open{display:flex}.auth-dialog{width:min(100%,390px);background:#fff;border:1px solid var(--line);border-radius:14px;padding:24px;box-shadow:0 20px 70px rgba(0,0,0,.22)}
+.auth-dialog h2{font-size:19px;margin:0 0 7px}.auth-dialog p{font-size:13px;color:var(--muted);line-height:1.5;margin:0 0 18px}
+.auth-dialog label{display:block;font-size:12px;font-weight:700;color:#50565c;margin:12px 0 6px}
+.auth-dialog input{width:100%;font-size:14px}.auth-error{display:none;background:#fff1f0;border:1px solid #f2c5c1;color:#a32118;padding:10px 12px;border-radius:7px;font-size:12px;margin:12px 0}
+.auth-error.show{display:block}.auth-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:20px}
 @media(max-width:760px){main{padding:22px 15px 40px}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.form{grid-template-columns:1fr}header{align-items:flex-start;flex-direction:column}}
 @media(max-width:420px){.grid{grid-template-columns:1fr}.value{font-size:24px}}
 </style></head><body><main>
@@ -768,22 +774,55 @@ button.secondary,.export{background:#fff;color:var(--ink);border-color:var(--lin
 <div class="section">RPC ENDPOINTS</div><div class="card"><form class="form" id="endpointForm"><input id="name" placeholder="Endpoint name" required><input id="url" type="url" placeholder="https://your-rpc-endpoint" required><button type="submit">Add endpoint</button></form><div id="endpoints"></div></div>
 <div class="section">MONITORING RELIABILITY</div><div class="card"><div class="grid"><div><div class="label">MONITORING STATUS</div><div class="value" id="relStatus">--</div></div><div><div class="label">LAST PERSISTED CHECK</div><div class="value" id="relAge">--</div></div><div><div class="label">CONSECUTIVE FAILED CYCLES</div><div class="value" id="relFailures">--</div></div></div><div class="note" id="relNote" style="margin-top:12px">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div></div>
 <div class="section">MEASUREMENT NOTES</div><div class="card note">Finality is read from the standard eth_getBlockByNumber RPC tag "finalized". Finality lag is the difference between latest and finalized block heights. Timestamp gap is the difference between those blocks' on-chain timestamps; it is not the exact wall-clock finalization duration. QMS documents that "safe" and "finalized" both return the latest finalized block on Testnet 2. Data is sampled every 10 seconds while monitoring is active.</div>
-</main><script>
+</main>
+<div class="auth-backdrop" id="authBackdrop" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+  <div class="auth-dialog">
+    <h2 id="authTitle">Admin sign in</h2>
+    <p>Enter your QMS Pulse administrator credentials to continue.</p>
+    <form id="authForm">
+      <label for="authUsername">Username</label>
+      <input id="authUsername" name="username" autocomplete="username" required>
+      <label for="authPassword">Password</label>
+      <input id="authPassword" name="password" type="password" autocomplete="current-password" required>
+      <div class="auth-error" id="authError" role="alert">Username or password is incorrect. Please try again.</div>
+      <div class="auth-actions"><button type="button" class="secondary" id="authCancel">Cancel</button><button type="submit">Sign in</button></div>
+    </form>
+  </div>
+</div>
+<script>
 let adminAuth=null;
+function adminLogin(error=false){
+  return new Promise(resolve=>{
+    const backdrop=document.getElementById('authBackdrop');
+    const form=document.getElementById('authForm');
+    const username=document.getElementById('authUsername');
+    const password=document.getElementById('authPassword');
+    const errorBox=document.getElementById('authError');
+    errorBox.classList.toggle('show',error);
+    form.reset();
+    backdrop.classList.add('open');
+    username.focus();
+    const cleanup=()=>{backdrop.classList.remove('open');form.removeEventListener('submit',submit);document.getElementById('authCancel').removeEventListener('click',cancel);};
+    const cancel=()=>{cleanup();resolve(null);};
+    const submit=e=>{e.preventDefault();const value={username:username.value,password:password.value};cleanup();resolve(value);};
+    form.addEventListener('submit',submit);
+    document.getElementById('authCancel').addEventListener('click',cancel);
+  });
+}
 async function api(url,options={}){
   let r=await fetch(url,options);
-  if(r.status===401 && ['/api/benchmark/start','/api/benchmark/stop'].includes(url) || r.status===401 && (url==='/api/endpoints' || url.startsWith('/api/endpoints/'))){
-    if(!adminAuth){
-      const username=prompt('QMS Pulse admin username:');
-      if(username===null)throw new Error('Admin login cancelled');
-      const password=prompt('QMS Pulse admin password:');
-      if(password===null)throw new Error('Admin login cancelled');
-      adminAuth='Basic '+btoa(unescape(encodeURIComponent(username+':'+password)));
+  const protectedRoute=['/api/benchmark/start','/api/benchmark/stop'].includes(url) || url==='/api/endpoints' || url.startsWith('/api/endpoints/');
+  if(r.status===401 && protectedRoute){
+    for(let attempt=0;attempt<2 && r.status===401;attempt++){
+      const credentials=await adminLogin(attempt>0);
+      if(!credentials)throw new Error('Admin login cancelled');
+      adminAuth='Basic '+btoa(unescape(encodeURIComponent(credentials.username+':'+credentials.password)));
+      const headers=new Headers(options.headers||{});
+      headers.set('Authorization',adminAuth);
+      r=await fetch(url,{...options,headers});
+      if(r.status===401)adminAuth=null;
     }
-    const headers=new Headers(options.headers||{});
-    headers.set('Authorization',adminAuth);
-    r=await fetch(url,{...options,headers});
-    if(r.status===401){adminAuth=null;throw new Error('Invalid admin credentials. Please try again.');}
+    if(r.status===401)throw new Error('Incorrect username or password. Please try again.');
   }
   const d=await r.json();
   if(!r.ok)throw new Error(d.detail||'Request failed');
