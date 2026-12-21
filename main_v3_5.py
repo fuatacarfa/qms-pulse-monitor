@@ -1395,17 +1395,19 @@ body{background:var(--bg)}
 .brand-mark svg{width:37px;height:37px}
 .brand-copy{min-width:0}
 .brand-eyebrow{font-size:9px;font-weight:800;letter-spacing:2px;color:#7a7a72;margin-bottom:5px}
-.brand-title{font-size:32px;line-height:1;font-weight:850;letter-spacing:1.1px;color:var(--ink)}
-.brand-title span{font-weight:450;letter-spacing:2px}
-.brand-subtitle{font-size:12px;line-height:1.4;color:var(--muted);margin-top:8px;letter-spacing:.1px}
+.brand-title{display:flex;align-items:baseline;gap:9px;font-size:34px;line-height:1;font-weight:850;letter-spacing:-1.25px;color:var(--ink);white-space:nowrap}
+.brand-title .brand-qms{font-weight:900;letter-spacing:-1.8px;color:var(--ink)}
+.brand-title .brand-pulse{font-weight:560;letter-spacing:-1.35px;color:#496b53}
+.brand-title-dot{width:6px;height:6px;flex:0 0 6px;border-radius:50%;background:#82ae8d;transform:translate(-4px,-1px);box-shadow:0 0 0 3px rgba(130,174,141,.13)}
+.brand-subtitle{font-size:13px;line-height:1.45;color:var(--muted);margin-top:8px;letter-spacing:.05px}
 .header-right{display:flex;align-items:center;gap:16px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end;min-width:0}.header-right .actions{gap:10px;flex:0 0 auto}.theme-toggle{display:inline-flex;align-items:center;justify-content:center;gap:9px;min-width:116px;min-height:38px;padding:9px 13px;white-space:nowrap;flex:0 0 auto;line-height:1}.theme-toggle-icon{display:inline-flex;align-items:center;justify-content:center;width:17px;height:17px;flex:0 0 17px}.theme-toggle-icon svg{display:block;width:16px;height:16px}
 .environment-chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line);border-radius:7px;padding:9px 11px;background:rgba(243,242,237,.72);font-size:10px;font-weight:800;letter-spacing:1.1px;color:#5f625c;white-space:nowrap}
 .environment-dot{width:7px;height:7px;border-radius:50%;background:#9fc2b5;box-shadow:0 0 0 3px rgba(159,194,181,.18)}
 .status-pill{display:inline-flex;align-items:center;gap:8px;white-space:nowrap;font-size:10px;font-weight:750;letter-spacing:.8px;padding:9px 12px}
 .status-pill:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(40,115,79,.12)}
 .status-pill.is-error:before{background:var(--bad);box-shadow:0 0 0 3px rgba(168,50,39,.12)}
-@media(max-width:760px){header.masthead{align-items:flex-start;flex-direction:column;gap:16px;padding-bottom:20px}.header-right{width:100%;justify-content:flex-start;gap:12px 16px;flex-wrap:wrap}.header-right .actions{margin-left:0}.brand-title{font-size:29px}}
-@media(max-width:420px){.brand-mark{width:46px;height:46px;flex-basis:46px;border-radius:11px}.brand-mark svg{width:32px;height:32px}.brand-lockup{gap:12px}.brand-title{font-size:26px}.brand-eyebrow{font-size:8px;letter-spacing:1.5px}.brand-subtitle{font-size:11px}}
+@media(max-width:760px){header.masthead{align-items:flex-start;flex-direction:column;gap:16px;padding-bottom:20px}.header-right{width:100%;justify-content:flex-start;gap:12px 16px;flex-wrap:wrap}.header-right .actions{margin-left:0}.brand-title{font-size:31px}}
+@media(max-width:420px){.brand-mark{width:46px;height:46px;flex-basis:46px;border-radius:11px}.brand-mark svg{width:32px;height:32px}.brand-lockup{gap:12px}.brand-title{font-size:27px;gap:8px}.brand-title-dot{width:5px;height:5px;flex-basis:5px}.brand-eyebrow{font-size:9px;letter-spacing:1.15px}.brand-subtitle{font-size:11.5px}}
 
 /* Network Health premium panel */
 .health-panel{padding:24px;border-radius:16px;overflow:hidden}
@@ -1520,6 +1522,10 @@ html[data-theme="dark"] #integrity,
 html[data-theme="dark"] #report{background:var(--surface-inset)!important;color:#c5d0c8;border-color:var(--line)}
 html[data-theme="dark"] #anomalies>div{border-color:#344139!important}
 html[data-theme="dark"] .brand-mark{background:#25332a;color:#e4eee6;box-shadow:0 5px 16px rgba(0,0,0,.24)}
+html[data-theme="dark"] .brand-title .brand-qms{color:#eef4ef}
+html[data-theme="dark"] .brand-title .brand-pulse{color:#a4d0ae}
+html[data-theme="dark"] .brand-title-dot{background:#9dccaa;box-shadow:0 0 0 3px rgba(157,204,170,.14)}
+
 html[data-theme="dark"] .brand-eyebrow,
 html[data-theme="dark"] .health-kicker,
 html[data-theme="dark"] .health-components-heading,
@@ -1835,7 +1841,20 @@ html[data-theme="dark"] .endpoint-metric>strong small{color:#b0beb4}
 }
 
 </style></head><body><main>
-<header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg></span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
+<header class="masthead"><div class="brand-lockup">
+  <div class="brand-mark" aria-hidden="true">
+    <svg viewBox="0 0 48 48" role="presentation">
+      <circle cx="24" cy="24" r="17.5" fill="none" stroke="currentColor" stroke-width="2.8" opacity=".24"/>
+      <path d="M34.8 32.4A13.5 13.5 0 1 1 37.4 24" fill="none" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/>
+      <path d="M13 25h6l3.8-8 5.5 14 4.1-8H39" fill="none" stroke="#9fc2b5" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="brand-copy">
+    <div class="brand-eyebrow">INDEPENDENT NETWORK OBSERVABILITY</div>
+    <div class="brand-title" aria-label="QMS Pulse"><span class="brand-qms">QMS</span><span class="brand-pulse">Pulse</span><span class="brand-title-dot"></span></div>
+    <div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div>
+  </div>
+</div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" class="theme-toggle-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg></span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
 <div class="section">NETWORK INTELLIGENCE</div>
 <div class="card health-panel">
