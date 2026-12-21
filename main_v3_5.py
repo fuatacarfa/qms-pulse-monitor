@@ -1353,7 +1353,7 @@ def dashboard():
 <meta name="theme-color" content="#292a27">
 <title>QMS Pulse</title>
 <script>
-(()=>{try{const saved=localStorage.getItem('qms-pulse-theme');const theme=saved||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='light';}})();
+(()=>{try{const saved=localStorage.getItem('qms-pulse-theme-v2');document.documentElement.dataset.theme=saved==='dark'?'dark':'light';}catch(e){document.documentElement.dataset.theme='light';}})();
 </script>
 <style>
 :root{--bg:#e8e8e3;--surface:#f3f2ed;--ink:#292a27;--muted:#73736d;--line:#d8d8d0;--soft:#e3e3dc;--good:#28734f;--bad:#a83227;--chart-grid:#c9d4cb;--chart-axis:#46564b;--chart-series:#216b43}
@@ -1840,6 +1840,106 @@ html[data-theme="dark"] .endpoint-metric>strong small{color:#b0beb4}
   .endpoint-remove{font-size:10px;padding:0 8px}
 }
 
+
+/* Soft charcoal dark mode: neutral surfaces with restrained semantic accents. */
+html[data-theme="dark"]{
+  --bg:#141414;
+  --surface:#1d1d1d;
+  --ink:#eeeeee;
+  --muted:#b1b1b1;
+  --line:#393939;
+  --soft:#282828;
+  --good:#9bc9a2;
+  --bad:#e59a91;
+  --surface-raised:#282828;
+  --surface-soft:#292929;
+  --surface-inset:#151515;
+  --chart-grid:#444444;
+  --chart-axis:#d0d0d0;
+  --chart-series:#d0d0d0;
+  color-scheme:dark;
+}
+html[data-theme="dark"] body{background:#141414;color:#eeeeee}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .methodology-panel{background:#1d1d1d;border-color:#393939}
+html[data-theme="dark"] .section{color:#c5c5c5}
+html[data-theme="dark"] .environment-chip,
+html[data-theme="dark"] .status-pill{background:#242424;color:#dedede;border-color:#414141}
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] .export,
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .endpoint-remove{background:#282828;color:#ededed;border-color:#484848}
+html[data-theme="dark"] button.secondary:hover,
+html[data-theme="dark"] .export:hover,
+html[data-theme="dark"] .theme-toggle:hover,
+html[data-theme="dark"] .endpoint-remove:hover{background:#333333;border-color:#5a5a5a}
+html[data-theme="dark"] button:not(.secondary):not(.danger){background:#dedede;color:#191919;border-color:#dedede}
+html[data-theme="dark"] button:not(.secondary):not(.danger):hover{background:#f0f0f0;border-color:#f0f0f0}
+html[data-theme="dark"] input{background:#252525;color:#eeeeee;border-color:#444444}
+html[data-theme="dark"] input::placeholder{color:#a0a0a0}
+html[data-theme="dark"] input:focus{border-color:#9a9a9a;box-shadow:0 0 0 3px rgba(220,220,220,.10)}
+html[data-theme="dark"] .brand-mark{background:#292929;color:#efefef;box-shadow:0 5px 16px rgba(0,0,0,.28)}
+html[data-theme="dark"] .brand-title .brand-qms{color:#f0f0f0}
+html[data-theme="dark"] .brand-title .brand-pulse{color:#c9c9c9}
+html[data-theme="dark"] .brand-title-dot{background:#c8c8c8;box-shadow:0 0 0 3px rgba(210,210,210,.12)}
+html[data-theme="dark"] .health-score-block{background:#111111;color:#f0f0f0}
+html[data-theme="dark"] .health-trend-block{background:#222222;border-color:#414141}
+html[data-theme="dark"] .health-stat,
+html[data-theme="dark"] .health-component{background:#262626;border-color:#414141}
+html[data-theme="dark"] .health-component-meter{background:#444444}
+html[data-theme="dark"] .health-component-meter span{background:#bdbdbd}
+html[data-theme="dark"] .health-status-badge{background:#292929;color:#dedede;border-color:#494949}
+html[data-theme="dark"] .health-status-badge.excellent{background:#292929;color:#e1e1e1;border-color:#555555}
+html[data-theme="dark"] .health-status-badge.healthy{background:#302d25;color:#e4d4a5;border-color:#62583d}
+html[data-theme="dark"] .health-status-badge.degraded{background:#382523;color:#f0aaa1;border-color:#69413c}
+html[data-theme="dark"] .chart-threshold{background:#292929;color:#dedede;border-color:#4a4a4a}
+html[data-theme="dark"] .methodology-panel{background:#1c1c1c;border-color:#3a3a3a}
+html[data-theme="dark"] .methodology-chip,
+html[data-theme="dark"] .methodology-item{background:#252525;border-color:#414141;color:#dddddd}
+html[data-theme="dark"] .methodology-index{background:#343434;color:#eeeeee}
+html[data-theme="dark"] .methodology-item code,
+html[data-theme="dark"] .methodology-footnote code{background:#303030;border-color:#4b4b4b;color:#e5e5e5}
+html[data-theme="dark"] .methodology-footnote a,
+html[data-theme="dark"] .site-footer a{color:#d0d0d0}
+html[data-theme="dark"] .site-footer-inner{border-color:#3a3a3a}
+html[data-theme="dark"] .footer-credit a{color:#ededed}
+html[data-theme="dark"] .endpoint-manager{background:#1d1d1d;border-color:#3b3b3b}
+html[data-theme="dark"] .endpoint-form{border-color:#3b3b3b}
+html[data-theme="dark"] .endpoint-form input{background:#262626;color:#eeeeee;border-color:#484848}
+html[data-theme="dark"] .endpoint-form input:focus{border-color:#a0a0a0;box-shadow:0 0 0 3px rgba(220,220,220,.10)}
+html[data-theme="dark"] .endpoint-capacity{background:#292929;border-color:#484848;color:#d4d4d4}
+html[data-theme="dark"] .endpoint{background:#222222;border-color:#414141}
+html[data-theme="dark"] .endpoint:hover{background:#292929;border-color:#5a5a5a}
+html[data-theme="dark"] .endpoint-icon{background:#2d2d2d;border-color:#4a4a4a;color:#d0d0d0}
+html[data-theme="dark"] .endpoint-name{color:#eeeeee}
+html[data-theme="dark"] .endpoint-protocol{background:#303030;border-color:#4a4a4a;color:#dedede}
+html[data-theme="dark"] .endpoint-address{color:#bdbdbd}
+html[data-theme="dark"] .endpoint-status{background:#29322b;border-color:#48564a;color:#b8d3bc}
+html[data-theme="dark"] .endpoint-status.offline{background:#382523;border-color:#69413c;color:#f0aaa1}
+html[data-theme="dark"] .endpoint-status.pending{background:#303030;border-color:#505050;color:#d0d0d0}
+html[data-theme="dark"] .endpoint-metric>span{color:#b5b5b5}
+html[data-theme="dark"] .endpoint-metric>strong{color:#f0f0f0}
+html[data-theme="dark"] .endpoint-metric>strong small{color:#bdbdbd}
+html[data-theme="dark"] .event-row{border-color:#3a3a3a}
+html[data-theme="dark"] .event-row-title{color:#ededed}
+html[data-theme="dark"] .event-category{background:#2c2c2c;border-color:#484848;color:#dedede}
+html[data-theme="dark"] .event-row-status{background:#34312a;color:#e3d4ad}
+html[data-theme="dark"] .event-row.severity-error .event-row-status{background:#382523;color:#f0aaa1}
+html[data-theme="dark"] .event-row.severity-resolved .event-row-status{background:#29322b;color:#c4d5c7}
+html[data-theme="dark"] .compact-summary-count{background:#292929;border-color:#484848;color:#dedede}
+html[data-theme="dark"] .compact-summary-count.warning{background:#343024;border-color:#62583d;color:#e3d4a5}
+html[data-theme="dark"] .compact-summary-count.error{background:#382523;border-color:#69413c;color:#f0aaa1}
+html[data-theme="dark"] .compact-summary-count.success{background:#29322b;border-color:#48564a;color:#c4d5c7}
+html[data-theme="dark"] .anomaly-details[open] #anomalies{background:#1d1d1d;border-color:#484848;color:#ededed}
+html[data-theme="dark"] .compact-details #integrity,
+html[data-theme="dark"] .compact-details #report{background:#151515;border-color:#414141;color:#dedede}
+html[data-theme="dark"] .auth-dialog{background:#1d1d1d;border-color:#414141;color:#ededed}
+html[data-theme="dark"] .auth-dialog input{background:#282828;color:#eeeeee}
+html[data-theme="dark"] *{scrollbar-color:#666666 #1a1a1a}
+html[data-theme="dark"] *::-webkit-scrollbar-track{background:#1a1a1a}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:#666666;border-color:#1a1a1a}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#858585}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup">
   <div class="brand-mark" aria-hidden="true">
@@ -1949,7 +2049,7 @@ html[data-theme="dark"] .endpoint-metric>strong small{color:#b0beb4}
 <div class="section">RPC ENDPOINTS</div>
 <div class="card endpoint-manager">
   <div class="endpoint-form-heading">
-    <div><div class="endpoint-form-title">Add RPC endpoint</div><div class="endpoint-form-sub">Connect an HTTPS JSON-RPC source to QMS Pulse.</div></div>
+    <div><div class="endpoint-form-title">Add RPC endpoint</div><div class="endpoint-form-sub">Connect an HTTPS JSON-RPC source. Adding or removing endpoints requires administrator access.</div></div>
     <span class="endpoint-capacity">UP TO 10 SOURCES</span>
   </div>
   <form class="form endpoint-form" id="endpointForm">
@@ -2036,8 +2136,8 @@ function applyTheme(theme,save=true){
     ? '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>'
     : '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 15.2A8.4 8.4 0 0 1 8.8 3.8 8.6 8.6 0 1 0 20.2 15.2Z"/></svg>';
   const meta=document.querySelector('meta[name="theme-color"]');
-  if(meta)meta.setAttribute('content',dark?'#101612':'#292a27');
-  if(save){try{localStorage.setItem('qms-pulse-theme',next);}catch(e){}}
+  if(meta)meta.setAttribute('content',dark?'#141414':'#292a27');
+  if(save){try{localStorage.setItem('qms-pulse-theme-v2',next);}catch(e){}}
   if(window.__qmsHealthHistoryRows)drawHealthHistory(window.__qmsHealthHistoryRows);
   Object.entries(window.__qmsChartCache||{}).forEach(([id,chart])=>drawChart(id,chart.values,chart.threshold,chart.unit));
 }
@@ -2089,7 +2189,7 @@ function set(id,v){const el=document.getElementById(id);el.textContent=v;if(id==
 function showActionError(error){if(error?.message==='Admin login cancelled')return;alert(error?.message||'Request failed')}
 async function control(a){try{await api('/api/benchmark/'+a,{method:'POST'});await refresh()}catch(e){showActionError(e)}}
 async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name.value,url:url.value})});e.target.reset();await refresh()}catch(x){showActionError(x)}}
-async function removeEndpoint(id){if(!confirm('Delete this endpoint and its measurements?'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){showActionError(e)}}
+async function removeEndpoint(id){if(!confirm('Remove this RPC endpoint? This permanently deletes its stored RPC checks, block interval observations and finality observations. This action cannot be undone.'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){showActionError(e)}}
 document.getElementById('endpointForm').addEventListener('submit',addEndpoint);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 
