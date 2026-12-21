@@ -19,6 +19,7 @@ QMS Pulse samples the network on a nominal 10-second cadence and tracks:
 - **Reliability:** persisted checks, consecutive failed monitoring cycles, retry outcomes, and monitoring status.
 - **Network health history:** a rolling 24-hour score history with average, low/high range, and historical visualization.
 - **Anomaly indicators and data integrity:** transparent rule-based alerts plus read-only consistency checks for stored observations.
+- **Network event timeline:** a rolling 24-hour chronology of RPC outages and recoveries, latency threshold crossings, slow block intervals, and finality warnings. Repeated checks within one incident are grouped; events are derived from stored observations, not fabricated.
 
 The public dashboard also exposes CSV measurements and JSON health/integrity reports.
 
@@ -36,6 +37,8 @@ The dashboard calculates a composite, 0–100 observability indicator from four 
 Weights are renormalized when a dimension has no samples. This is a **QMS Pulse heuristic**, not an official QMS Network score or a protocol-level diagnosis.
 
 Finality lag is measured as the difference between the latest and finalized block heights. The timestamp gap is derived from the on-chain timestamps of those blocks; it is **not** presented as exact wall-clock finalization duration. Block intervals are calculated from directly consecutive observed block heights.
+
+Event timeline entries are reconstructed from persisted RPC, block interval, and finality observations. RPC failures/recoveries and latency/finality threshold state changes are grouped to avoid showing every polling sample as a separate incident. Slow block intervals are shown as individual observations. The timeline is not an independently persisted incident audit log.
 
 ## Current architecture
 
@@ -60,6 +63,7 @@ The following read endpoints are available through the dashboard domain:
 | `/api/finality` | Latest/finalized height and finality observations |
 | `/api/health-score` | Current composite health score and dimensions |
 | `/api/health-score/history` | Persisted score history for the last 24 hours |
+| `/api/events` | Derived network event timeline for the last 24 hours; grouped threshold crossings and recoveries |
 | `/api/integrity` | Read-only data integrity checks |
 | `/api/report` | JSON health report |
 | `/api/export` | CSV measurement export |
