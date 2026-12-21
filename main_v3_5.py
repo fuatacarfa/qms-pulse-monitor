@@ -2193,6 +2193,130 @@ html[data-theme="dark"] .reliability-footnote{border-color:#3b4244}
 html[data-theme="dark"] #relStatus{color:#b4c3b7}
 html[data-theme="dark"] .health-chart-axis{color:#c0c8c4}
 
+
+/* Color-wheel refinement: cool analogous blue/cyan accents with restrained warm complements. */
+html[data-theme="dark"]{
+  --bg:#1b2025;
+  --surface:#252d34;
+  --ink:#e2e8ec;
+  --muted:#acb8c1;
+  --line:#414c55;
+  --soft:#2d363e;
+  --good:#9abdae;
+  --bad:#d69a91;
+  --surface-raised:#2d363e;
+  --surface-soft:#303a42;
+  --surface-inset:#20272d;
+  --chart-grid:#4c5963;
+  --chart-axis:#c5d0d7;
+  --chart-series:#91bad2;
+  color-scheme:dark;
+}
+html[data-theme="dark"] body{background:#1b2025;color:#e2e8ec}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .methodology-panel,
+html[data-theme="dark"] .endpoint-manager{background:#252d34;border-color:#414c55}
+html[data-theme="dark"] .section{color:#bdc8cf}
+html[data-theme="dark"] .environment-chip,
+html[data-theme="dark"] .status-pill{background:#2b343c;color:#d9e1e6;border-color:#46535e}
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] .export,
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .endpoint-remove{background:#303a42;color:#e0e7eb;border-color:#4b5862}
+html[data-theme="dark"] button.secondary:hover,
+html[data-theme="dark"] .export:hover,
+html[data-theme="dark"] .theme-toggle:hover,
+html[data-theme="dark"] .endpoint-remove:hover{background:#39454e;border-color:#5d6b76}
+html[data-theme="dark"] button:not(.secondary):not(.danger){background:#aec4cf;color:#202a31;border-color:#aec4cf}
+html[data-theme="dark"] button:not(.secondary):not(.danger):hover{background:#bed1da;border-color:#bed1da}
+html[data-theme="dark"] input{background:#2b343c;color:#e2e8ec;border-color:#46525c}
+html[data-theme="dark"] input::placeholder{color:#a0adb6}
+html[data-theme="dark"] input:focus{border-color:#87b4cd;box-shadow:0 0 0 3px rgba(135,180,205,.14)}
+html[data-theme="dark"] .brand-mark{background:#303a42;color:#e2e8ec;box-shadow:0 5px 16px rgba(0,0,0,.18)}
+html[data-theme="dark"] .brand-title .brand-qms{color:#e2e8ec}
+html[data-theme="dark"] .brand-title .brand-pulse{color:#a1c4c0}
+html[data-theme="dark"] .brand-title-dot{background:#a1c4c0;box-shadow:0 0 0 3px rgba(161,196,192,.14)}
+html[data-theme="dark"] .health-score-block{background:linear-gradient(150deg,#27343d 0%,#222c33 100%);color:#e2e8ec;border:1px solid #465762}
+html[data-theme="dark"] .health-ring-track{stroke:rgba(197,211,220,.16)}
+html[data-theme="dark"] .health-ring-progress{stroke:#91bad2}
+html[data-theme="dark"] .health-ring-progress.excellent{stroke:#91bad2}
+html[data-theme="dark"] .health-ring-progress.healthy{stroke:#c4ad82}
+html[data-theme="dark"] .health-ring-progress.degraded{stroke:#d69a91}
+html[data-theme="dark"] .health-trend-block{background:#29333b;border-color:#485762}
+html[data-theme="dark"] .health-trend-title{color:#e5ebef}
+html[data-theme="dark"] .health-kicker{color:#a9c0cd}
+html[data-theme="dark"] .health-chart-axis{color:#c5d0d7}
+html[data-theme="dark"] .health-stat,
+html[data-theme="dark"] .health-component{background:#2d3740;border-color:#46535e}
+html[data-theme="dark"] .health-stat-label,
+html[data-theme="dark"] .health-components-heading{color:#b8c6ce}
+html[data-theme="dark"] .health-stat-value{color:#e6edf1}
+html[data-theme="dark"] .health-stat-sub,
+html[data-theme="dark"] .health-component .sub{color:#bac6cd}
+html[data-theme="dark"] .health-component{border-top:2px solid #53616b}
+html[data-theme="dark"] .health-component:nth-child(1){border-top-color:#82b8b0}
+html[data-theme="dark"] .health-component:nth-child(2){border-top-color:#8fbad5}
+html[data-theme="dark"] .health-component:nth-child(3){border-top-color:#aaa3ce}
+html[data-theme="dark"] .health-component:nth-child(4){border-top-color:#c7ad7b}
+html[data-theme="dark"] .health-component-meter{background:#46535d}
+html[data-theme="dark"] .health-component:nth-child(1) .health-component-meter span{background:#82b8b0}
+html[data-theme="dark"] .health-component:nth-child(2) .health-component-meter span{background:#8fbad5}
+html[data-theme="dark"] .health-component:nth-child(3) .health-component-meter span{background:#aaa3ce}
+html[data-theme="dark"] .health-component:nth-child(4) .health-component-meter span{background:#c7ad7b}
+html[data-theme="dark"] .health-status-badge{background:#303a42;color:#dbe4e9;border-color:#4b5862}
+html[data-theme="dark"] .health-status-badge.excellent{background:#2e3b3d;color:#b5d4d0;border-color:#54716f}
+html[data-theme="dark"] .health-status-badge.healthy{background:#3b372d;color:#e0cd9e;border-color:#695d43}
+html[data-theme="dark"] .health-status-badge.degraded{background:#3c2e2c;color:#e8b4aa;border-color:#72514b}
+html[data-theme="dark"] .chart-threshold{background:#303b44;color:#d0dce3;border-color:#4d5b66}
+html[data-theme="dark"] .methodology-panel{background:#252e35;border-color:#414e57}
+html[data-theme="dark"] .methodology-chip,
+html[data-theme="dark"] .methodology-item{background:#2d3740;border-color:#46535e;color:#d9e2e7}
+html[data-theme="dark"] .methodology-index{background:#3b4953;color:#dce8ed}
+html[data-theme="dark"] .methodology-item code,
+html[data-theme="dark"] .methodology-footnote code{background:#35414a;border-color:#4d5b65;color:#dce6eb}
+html[data-theme="dark"] .methodology-footnote a,
+html[data-theme="dark"] .site-footer a{color:#a9c9d4}
+html[data-theme="dark"] .site-footer-inner{border-color:#414c55}
+html[data-theme="dark"] .footer-credit a{color:#e2e8ec}
+html[data-theme="dark"] .endpoint-form{border-color:#414c55}
+html[data-theme="dark"] .endpoint-form input{background:#2b343c;color:#e2e8ec;border-color:#46525c}
+html[data-theme="dark"] .endpoint-form input:focus{border-color:#87b4cd;box-shadow:0 0 0 3px rgba(135,180,205,.14)}
+html[data-theme="dark"] .endpoint-capacity{background:#303a42;border-color:#4b5862;color:#cbd6dc}
+html[data-theme="dark"] .endpoint{background:#29333b;border-color:#45525c}
+html[data-theme="dark"] .endpoint:hover{background:#303b44;border-color:#53636f}
+html[data-theme="dark"] .endpoint-icon{background:#34414a;border-color:#50616c;color:#b2cbd7}
+html[data-theme="dark"] .endpoint-name{color:#e2e8ec}
+html[data-theme="dark"] .endpoint-protocol{background:#35414a;border-color:#4e5b65;color:#d2dfe5}
+html[data-theme="dark"] .endpoint-address{color:#bcc8ce}
+html[data-theme="dark"] .endpoint-status{background:#303e3d;border-color:#4c6663;color:#b8d2cb}
+html[data-theme="dark"] .endpoint-status.offline{background:#3c2e2c;border-color:#72514b;color:#e8b4aa}
+html[data-theme="dark"] .endpoint-status.pending{background:#343d43;border-color:#515f68;color:#cbd5db}
+html[data-theme="dark"] .endpoint-metric>span{color:#b6c3ca}
+html[data-theme="dark"] .endpoint-metric>strong{color:#e2e8ec}
+html[data-theme="dark"] .endpoint-metric>strong small{color:#bdc9cf}
+html[data-theme="dark"] .event-row{border-color:#414c55}
+html[data-theme="dark"] .event-row-title{color:#e2e8ec}
+html[data-theme="dark"] .event-category{background:#303b43;border-color:#4a5862;color:#d3dde2}
+html[data-theme="dark"] .event-row-status{background:#3b372d;color:#e0cd9e}
+html[data-theme="dark"] .event-row.severity-error .event-row-status{background:#3c2e2c;color:#e8b4aa}
+html[data-theme="dark"] .event-row.severity-resolved .event-row-status{background:#303e3d;color:#b8d2cb}
+html[data-theme="dark"] .compact-summary-count{background:#303a42;border-color:#4b5862;color:#d7e0e5}
+html[data-theme="dark"] .compact-summary-count.warning{background:#3b372d;border-color:#695d43;color:#e0cd9e}
+html[data-theme="dark"] .compact-summary-count.error{background:#3c2e2c;border-color:#72514b;color:#e8b4aa}
+html[data-theme="dark"] .compact-summary-count.success{background:#303e3d;border-color:#4c6663;color:#b8d2cb}
+html[data-theme="dark"] .anomaly-details[open] #anomalies{background:#252d34;border-color:#4a5862;color:#e2e8ec}
+html[data-theme="dark"] .compact-details #integrity,
+html[data-theme="dark"] .compact-details #report{background:#20272d;border-color:#46535e;color:#d9e2e7}
+html[data-theme="dark"] .auth-dialog{background:#252d34;border-color:#46535e;color:#e2e8ec}
+html[data-theme="dark"] .auth-dialog input{background:#2d363e;color:#e2e8ec}
+html[data-theme="dark"] *{scrollbar-color:#64727c #20272d}
+html[data-theme="dark"] *::-webkit-scrollbar-track{background:#20272d}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:#64727c;border-color:#20272d}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#81919b}
+html[data-theme="dark"] .reliability-metric+.reliability-metric,
+html[data-theme="dark"] .reliability-footnote{border-color:#414c55}
+html[data-theme="dark"] #relStatus{color:#b5d0c9}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup">
   <div class="brand-mark" aria-hidden="true">
@@ -2543,7 +2667,7 @@ function drawHealthHistory(rows){
     const y=top+((100-v)/100)*plotH;
     return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="'+gridColor+'" stroke-dasharray="4 7"/><text x="8" y="'+(y+5)+'" fill="'+axisColor+'" font-size="13">'+v+'</text>';
   }).join('');
-  svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+seriesColor+'" stop-opacity=".25"/><stop offset="100%" stop-color="'+seriesColor+'" stop-opacity=".035"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="'+seriesColor+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="7" fill="'+seriesColor+'" stroke="'+markerColor+'" stroke-width="4"/>';
+  svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+seriesColor+'" stop-opacity=".30"/><stop offset="100%" stop-color="'+seriesColor+'" stop-opacity=".06"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="'+seriesColor+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="7" fill="'+seriesColor+'" stroke="'+markerColor+'" stroke-width="4"/>';
   const formatTime=value=>{if(!value)return '--';const d=new Date(value);return Number.isNaN(d.getTime())?'--':d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';};
   document.getElementById('healthFirstAt').textContent=formatTime(samples[0].recorded_at);
   document.getElementById('healthLastAt').textContent=formatTime(samples[samples.length-1].recorded_at);
