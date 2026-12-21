@@ -1140,6 +1140,9 @@ def dashboard():
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23292a27'/%3E%3Cpath d='M8 34h12l7-16 10 29 8-17h11' fill='none' stroke='%23b6cfbd' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='56' cy='30' r='3' fill='%239fc2b5'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#292a27">
 <title>QMS Pulse</title>
+<script>
+(()=>{try{const saved=localStorage.getItem('qms-pulse-theme');const theme=saved||(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');document.documentElement.dataset.theme=theme;}catch(e){document.documentElement.dataset.theme='light';}})();
+</script>
 <style>
 :root{--bg:#e8e8e3;--surface:#f3f2ed;--ink:#292a27;--muted:#73736d;--line:#d8d8d0;--soft:#e3e3dc;--good:#28734f;--bad:#a83227}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,Arial,sans-serif}
@@ -1269,8 +1272,84 @@ body{background:var(--bg)}
 .footer-credit a{font-weight:850;color:#292a27;letter-spacing:.2px}
 @media(max-width:650px){.methodology-panel{margin-top:23px;padding:17px 15px}.methodology-heading{flex-direction:column;gap:12px}.methodology-heading h2{font-size:18px}.methodology-grid{grid-template-columns:1fr;gap:8px}.methodology-item{padding:13px}.site-footer{padding:0 15px 22px}.site-footer-inner{align-items:flex-start;flex-direction:column;gap:9px}.footer-credit{align-self:flex-end}}
 
+
+/* Accessible dark theme: keep the data hierarchy, soften contrast, and preserve status colours. */
+html[data-theme="dark"]{
+ color-scheme:dark;
+ --bg:#101612;--surface:#19221c;--ink:#e7eee8;--muted:#a1ada4;--line:#344139;--soft:#263129;
+ --good:#86c99d;--bad:#ef9287;--surface-raised:#202b24;--surface-soft:#253128;--surface-inset:#131b16;
+ --chart-grid:#34443a;--chart-axis:#a0afa5;--chart-series:#8bcba1;
+}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] .section{color:#a1aea5}
+html[data-theme="dark"] .card{box-shadow:0 3px 14px rgba(0,0,0,.16)}
+html[data-theme="dark"] .pill{background:var(--surface)}
+html[data-theme="dark"] .environment-chip{background:#1d2922;color:#c0cec4;border-color:var(--line)}
+html[data-theme="dark"] .status-pill{background:#1c2921;color:#dce8df;border-color:#3a4a3e}
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] .export,
+html[data-theme="dark"] .theme-toggle{background:var(--surface-raised);color:var(--ink);border-color:#435247}
+html[data-theme="dark"] button.secondary:hover,
+html[data-theme="dark"] .export:hover,
+html[data-theme="dark"] .theme-toggle:hover{background:#2a392f;border-color:#627466}
+html[data-theme="dark"] button.danger{background:#2b1e1c;color:#f1a097;border-color:#65403b}
+html[data-theme="dark"] input{background:var(--surface-raised);color:var(--ink);border-color:var(--line)}
+html[data-theme="dark"] input::placeholder{color:#829087}
+html[data-theme="dark"] #integrity,
+html[data-theme="dark"] #report{background:var(--surface-inset)!important;color:#c5d0c8;border-color:var(--line)}
+html[data-theme="dark"] #anomalies>div{border-color:#344139!important}
+html[data-theme="dark"] .brand-mark{background:#25332a;color:#e4eee6;box-shadow:0 5px 16px rgba(0,0,0,.24)}
+html[data-theme="dark"] .brand-eyebrow,
+html[data-theme="dark"] .health-kicker,
+html[data-theme="dark"] .health-components-heading,
+html[data-theme="dark"] .health-history-note{color:#a0aea4}
+html[data-theme="dark"] .health-score-block{background:#0b130e;color:#edf4ee}
+html[data-theme="dark"] .health-trend-block{background:#202b24;border-color:#3b493f}
+html[data-theme="dark"] .health-status-badge{background:#253129;color:#d1ddd4;border-color:#465448}
+html[data-theme="dark"] .health-status-badge.excellent{background:#1c3325;color:#a4ddb4;border-color:#365b40}
+html[data-theme="dark"] .health-status-badge.healthy{background:#332d1e;color:#e2ca88;border-color:#625333}
+html[data-theme="dark"] .health-status-badge.degraded{background:#382321;color:#f0a59b;border-color:#69413c}
+html[data-theme="dark"] .health-stat{background:#263229;border-color:#3a493f}
+html[data-theme="dark"] .health-stat-label,
+html[data-theme="dark"] .health-component .label{color:#aab7ad}
+html[data-theme="dark"] .health-component{background:#222e26;border-color:#3a493f}
+html[data-theme="dark"] .health-component-meter{background:#3a493f}
+html[data-theme="dark"] .health-component-meter span{background:#83bd96}
+html[data-theme="dark"] .health-method{border-color:var(--line)}
+html[data-theme="dark"] .health-ring-track{stroke:rgba(255,255,255,.12)}
+html[data-theme="dark"] .methodology-panel{background:#18221b;border-color:#344139;box-shadow:0 3px 14px rgba(0,0,0,.14)}
+html[data-theme="dark"] .methodology-eyebrow{color:#a4b1a8}
+html[data-theme="dark"] .methodology-heading h2{color:#e7eee8}
+html[data-theme="dark"] .methodology-heading p,
+html[data-theme="dark"] .methodology-footnote{color:#a3afa6}
+html[data-theme="dark"] .methodology-chip{background:#243128;border-color:#3c4a40;color:#c4d1c7}
+html[data-theme="dark"] .methodology-item{background:#202b24;border-color:#39473d}
+html[data-theme="dark"] .methodology-index{background:#314438;color:#c4e2cb}
+html[data-theme="dark"] .methodology-label{color:#c0cdc3}
+html[data-theme="dark"] .methodology-item p{color:#c0cbc2}
+html[data-theme="dark"] .methodology-item code,
+html[data-theme="dark"] .methodology-footnote code{background:#2b382f;border-color:#445348;color:#dce8de}
+html[data-theme="dark"] .methodology-footnote{border-color:#354239}
+html[data-theme="dark"] .methodology-footnote a,
+html[data-theme="dark"] .site-footer a{color:#9bcfa8}
+html[data-theme="dark"] .site-footer-inner{border-color:#344139}
+html[data-theme="dark"] .footer-context,
+html[data-theme="dark"] .footer-credit{color:#9ca99f}
+html[data-theme="dark"] .footer-credit a{color:#e1ece3}
+html[data-theme="dark"] .endpoint{border-color:#344139}
+html[data-theme="dark"] .auth-dialog{background:var(--surface);border-color:var(--line);color:var(--ink)}
+html[data-theme="dark"] .auth-dialog label{color:#c4d0c7}
+html[data-theme="dark"] .auth-dialog input{background:var(--surface-raised)}
+html[data-theme="dark"] .auth-error{background:#382321;border-color:#69413c;color:#f2b0a7}
+html[data-theme="dark"] *{scrollbar-color:#536257 #1a241d}
+html[data-theme="dark"] *::-webkit-scrollbar-track{background:#1a241d}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:#536257;border-color:#1a241d}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#718175}
+@media(prefers-reduced-motion:no-preference){body,.card,button,.export,.methodology-panel,.methodology-item,.health-trend-block{transition:background-color .2s ease,border-color .2s ease,color .2s ease}}
+
 </style></head><body><main>
-<header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
+<header class="masthead"><div class="brand-lockup"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="presentation"><path d="M7 25h8l5-11 8 22 6-13h7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="40" cy="23" r="2.5" fill="#9fc2b5"/></svg></div><div class="brand-copy"><div class="brand-eyebrow">QMS NETWORK / OBSERVABILITY</div><div class="brand-title"><span>QMS</span> PULSE</div><div class="brand-subtitle">Live RPC, block production &amp; finality intelligence</div></div></div><div class="header-right"><div class="environment-chip"><span class="environment-dot"></span> TESTNET 2</div><button class="secondary theme-toggle" id="themeToggle" type="button" aria-label="Switch to dark mode" aria-pressed="false"><span id="themeToggleIcon" aria-hidden="true">☾</span><span id="themeToggleLabel">Dark mode</span></button><div class="actions"><div class="pill status-pill" id="connection" aria-live="polite">SYSTEM READY</div><button class="secondary" id="adminLogout" type="button" style="display:none" onclick="logoutAdmin()">Admin logout</button></div></div></header>
 <div class="section">MONITORING CONTROL</div><div class="card actions"><div id="benchmarkStatus" class="status">Benchmark stopped</div><button onclick="control('start')">Start monitoring</button><button class="danger" onclick="control('stop')">Stop</button><a class="export" href="/api/export">Export CSV</a></div>
 <div class="section">NETWORK INTELLIGENCE</div>
 <div class="card health-panel">
@@ -1292,7 +1371,7 @@ body{background:var(--bg)}
     </div>
     <div class="health-trend-block">
       <div class="health-trend-head"><div><div class="health-kicker">PERFORMANCE OVER TIME</div><div class="health-trend-title">Recorded score history</div></div><div class="health-sample-count" id="healthSamples">0 samples</div></div>
-      <svg id="healthHistoryChart" class="health-chart" viewBox="0 0 1000 250" role="img" aria-label="Network health score history over the last 24 hours"><text x="52" y="34" fill="#77766e" font-size="16">Waiting for persisted score samples</text></svg>
+      <svg id="healthHistoryChart" class="health-chart" viewBox="0 0 1000 250" role="img" aria-label="Network health score history over the last 24 hours"><text x="52" y="34" fill=""+axisColor+"" font-size="16">Waiting for persisted score samples</text></svg>
       <div class="health-chart-axis"><span id="healthFirstAt">FIRST SAMPLE</span><span id="healthLastAt">LATEST SAMPLE</span></div>
       <div class="health-stat-grid">
         <div class="health-stat"><div class="health-stat-label">RECORDED AVERAGE</div><div class="health-stat-value" id="health24Average">--</div><div class="health-stat-sub">Score / 100</div></div>
@@ -1387,6 +1466,24 @@ body{background:var(--bg)}
   </div>
 </div>
 <script>
+function applyTheme(theme,save=true){
+  const next=theme==='dark'?'dark':'light';
+  document.documentElement.dataset.theme=next;
+  const dark=next==='dark';
+  const toggle=document.getElementById('themeToggle');
+  const label=document.getElementById('themeToggleLabel');
+  const icon=document.getElementById('themeToggleIcon');
+  if(toggle){toggle.setAttribute('aria-pressed',String(dark));toggle.setAttribute('aria-label',dark?'Switch to light mode':'Switch to dark mode');}
+  if(label)label.textContent=dark?'Light mode':'Dark mode';
+  if(icon)icon.textContent=dark?'☀':'☾';
+  const meta=document.querySelector('meta[name="theme-color"]');
+  if(meta)meta.setAttribute('content',dark?'#101612':'#292a27');
+  if(save){try{localStorage.setItem('qms-pulse-theme',next);}catch(e){}}
+  if(window.__qmsHealthHistoryRows)drawHealthHistory(window.__qmsHealthHistoryRows);
+  Object.entries(window.__qmsChartCache||{}).forEach(([id,chart])=>drawChart(id,chart.values,chart.threshold,chart.unit));
+}
+document.getElementById('themeToggle')?.addEventListener('click',()=>applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
+applyTheme(document.documentElement.dataset.theme||'light',false);
 let adminAuth=null;
 function logoutAdmin(){adminAuth=null;document.getElementById('adminLogout').style.display='none';alert('Admin session cleared in this browser tab.');}
 function adminLogin(error=false){
@@ -1436,8 +1533,8 @@ async function addEndpoint(e){e.preventDefault();try{await api('/api/endpoints',
 async function removeEndpoint(id){if(!confirm('Delete this endpoint and its measurements?'))return;try{await api('/api/endpoints/'+id,{method:'DELETE'});await refresh()}catch(e){showActionError(e)}}
 document.getElementById('endpointForm').addEventListener('submit',addEndpoint);
 function esc(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
-function drawHealthHistory(rows){const svg=document.getElementById('healthHistoryChart');const samples=(rows||[]).filter(x=>Number.isFinite(Number(x.score)));if(!samples.length){svg.innerHTML='<text x="52" y="34" fill="#77766e" font-size="16">Waiting for persisted score samples</text>';document.getElementById('healthFirstAt').textContent='FIRST SAMPLE';document.getElementById('healthLastAt').textContent='LATEST SAMPLE';return}const w=1000,h=250,left=52,right=20,top=20,bottom=30,plotH=h-top-bottom,plotW=w-left-right;const coords=samples.map((x,i)=>({x:left+(i/Math.max(1,samples.length-1))*plotW,y:top+((100-Math.max(0,Math.min(100,Number(x.score))))/100)*plotH}));const points=coords.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');const area='M '+coords[0].x.toFixed(1)+' '+(h-bottom)+' L '+coords.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' L ')+' L '+coords[coords.length-1].x.toFixed(1)+' '+(h-bottom)+' Z';const grid=[100,75,50,25,0].map(v=>{const y=top+((100-v)/100)*plotH;return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="#d8d8d0" stroke-dasharray="4 7"/><text x="8" y="'+(y+5)+'" fill="#85857d" font-size="13">'+v+'</text>'}).join('');svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#28734f" stop-opacity=".19"/><stop offset="100%" stop-color="#28734f" stop-opacity=".015"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="#28734f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="6" fill="#28734f" stroke="#f3f2ed" stroke-width="3"/>';const formatTime=value=>{if(!value)return '--';const d=new Date(value);return Number.isNaN(d.getTime())?'--':d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'};document.getElementById('healthFirstAt').textContent=formatTime(samples[0].recorded_at);document.getElementById('healthLastAt').textContent=formatTime(samples[samples.length-1].recorded_at)}
-function drawChart(id,values,threshold,unit='s'){const svg=document.getElementById(id);if(!values.length){svg.innerHTML='<text x="12" y="28" fill="#70757b" font-size="13">Waiting for samples</text>';return}const w=600,h=180,p=24,max=Math.max(threshold,...values,1)*1.12;const pts=values.map((v,i)=>`${p+(i/Math.max(1,values.length-1))*(w-2*p)},${h-p-(v/max)*(h-2*p)}`).join(' ');const y=h-p-(threshold/max)*(h-2*p);svg.innerHTML=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke="#888" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke="#111315" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${p}" y="14" fill="#70757b" font-size="11">${max.toFixed(0)}${unit} scale</text><text x="${w-p}" y="${y-5}" text-anchor="end" fill="#70757b" font-size="11">threshold ${threshold}${unit}</text>`}
+function drawHealthHistory(rows){window.__qmsHealthHistoryRows=rows||[];const theme=getComputedStyle(document.documentElement);const gridColor=theme.getPropertyValue('--chart-grid').trim();const axisColor=theme.getPropertyValue('--chart-axis').trim();const seriesColor=theme.getPropertyValue('--chart-series').trim();const markerColor=theme.getPropertyValue('--surface').trim();const svg=document.getElementById('healthHistoryChart');const samples=(rows||[]).filter(x=>Number.isFinite(Number(x.score)));if(!samples.length){svg.innerHTML='<text x="52" y="34" fill="#77766e" font-size="16">Waiting for persisted score samples</text>';document.getElementById('healthFirstAt').textContent='FIRST SAMPLE';document.getElementById('healthLastAt').textContent='LATEST SAMPLE';return}const w=1000,h=250,left=52,right=20,top=20,bottom=30,plotH=h-top-bottom,plotW=w-left-right;const coords=samples.map((x,i)=>({x:left+(i/Math.max(1,samples.length-1))*plotW,y:top+((100-Math.max(0,Math.min(100,Number(x.score))))/100)*plotH}));const points=coords.map(p=>p.x.toFixed(1)+','+p.y.toFixed(1)).join(' ');const area='M '+coords[0].x.toFixed(1)+' '+(h-bottom)+' L '+coords.map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join(' L ')+' L '+coords[coords.length-1].x.toFixed(1)+' '+(h-bottom)+' Z';const grid=[100,75,50,25,0].map(v=>{const y=top+((100-v)/100)*plotH;return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke=""+gridColor+"" stroke-dasharray="4 7"/><text x="8" y="'+(y+5)+'" fill=""+axisColor+"" font-size="13">'+v+'</text>'}).join('');svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color=""+seriesColor+"" stop-opacity=".19"/><stop offset="100%" stop-color="#28734f" stop-opacity=".015"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke=""+seriesColor+"" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="6" fill=""+seriesColor+"" stroke=""+markerColor+"" stroke-width="3"/>';const formatTime=value=>{if(!value)return '--';const d=new Date(value);return Number.isNaN(d.getTime())?'--':d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC'};document.getElementById('healthFirstAt').textContent=formatTime(samples[0].recorded_at);document.getElementById('healthLastAt').textContent=formatTime(samples[samples.length-1].recorded_at)}
+function drawChart(id,values,threshold,unit='s'){window.__qmsChartCache=window.__qmsChartCache||{};window.__qmsChartCache[id]={values,threshold,unit};const theme=getComputedStyle(document.documentElement);const axisColor=theme.getPropertyValue('--chart-axis').trim();const seriesColor=theme.getPropertyValue('--chart-series').trim();const thresholdColor=theme.getPropertyValue('--chart-grid').trim();const svg=document.getElementById(id);if(!values.length){svg.innerHTML='<text x="12" y="28" fill=""+axisColor+"" font-size="13">Waiting for samples</text>';return}const w=600,h=180,p=24,max=Math.max(threshold,...values,1)*1.12;const pts=values.map((v,i)=>`${p+(i/Math.max(1,values.length-1))*(w-2*p)},${h-p-(v/max)*(h-2*p)}`).join(' ');const y=h-p-(threshold/max)*(h-2*p);svg.innerHTML=`<line x1="${p}" y1="${y}" x2="${w-p}" y2="${y}" stroke=""+thresholdColor+"" stroke-dasharray="5 5"/><polyline points="${pts}" fill="none" stroke=""+seriesColor+"" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><text x="${p}" y="14" fill=""+axisColor+"" font-size="11">${max.toFixed(0)}${unit} scale</text><text x="${w-p}" y="${y-5}" text-anchor="end" fill="#70757b" font-size="11">threshold ${threshold}${unit}</text>`}
 async function downloadIntegrity(){try{const data=await api('/api/integrity');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_integrity_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function downloadReport(){try{const data=await api('/api/report');const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='qms_pulse_health_report.json';a.click();URL.revokeObjectURL(a.href)}catch(e){alert(e.message)}}
 async function refresh(){try{const [eps,s,st,b,f,i,r,d,rel,hist,health,healthHistory]=await Promise.all([api('/api/endpoints'),api('/api/stats'),api('/api/benchmark/status'),api('/api/block-times'),api('/api/finality'),api('/api/intelligence'),api('/api/report'),api('/api/integrity'),api('/api/reliability'),api('/api/history'),api('/api/health-score'),api('/api/health-score/history')]);set('connection','SYSTEM READY');set('healthScore',health.score===null?'--':health.score);const scoreNumber=Number(health.score);const scoreAvailable=health.score!==null&&Number.isFinite(scoreNumber);const ring=document.getElementById('healthRingProgress');const circumference=2*Math.PI*78;ring.style.strokeDasharray=String(circumference);ring.style.strokeDashoffset=String(scoreAvailable?circumference*(1-Math.max(0,Math.min(100,scoreNumber))/100):circumference);const healthTone=!scoreAvailable?'neutral':scoreNumber>=90?'excellent':scoreNumber>=75?'healthy':'degraded';ring.setAttribute('class','health-ring-progress '+healthTone);document.getElementById('healthStatusBadge').className='health-status-badge '+healthTone;set('health24Average',healthHistory.average===null?'--':healthHistory.average);set('health24Range',healthHistory.minimum===null?'--':healthHistory.minimum+' – '+healthHistory.maximum);set('health24Change',healthHistory.change_vs_previous_24h===null?'Building baseline':(healthHistory.change_vs_previous_24h>0?'+':'')+healthHistory.change_vs_previous_24h);set('health24Note',healthHistory.previous_24h_average===null?'A full previous 24-hour baseline is not available yet.':'Previous average '+healthHistory.previous_24h_average+'/100 · '+healthHistory.previous_24h_samples+' samples');set('healthHistoryNote',healthHistory.note+' Recorded samples in the rolling 24-hour window: '+healthHistory.samples+'.');set('healthSamples',(healthHistory.samples??0)+' recorded samples');drawHealthHistory(healthHistory.history||[]);set('healthStatus',health.status||'INSUFFICIENT DATA');set('healthCoverage',Math.round(health.available_weight_percent??0)+'% of scoring weight available');set('healthMethod',health.method+' '+health.caveat);document.getElementById('healthComponents').innerHTML=Object.entries(health.components||{}).map(([key,item])=>{const value=Math.max(0,Math.min(100,Number(item.score)||0));return '<div class="health-component"><div class="health-component-head"><div class="label">'+esc(key.replaceAll('_',' ').toUpperCase())+'</div><div class="health-component-score">'+Math.round(value)+'</div></div><div class="health-component-meter"><span style="width:'+value+'%"></span></div><div class="sub">'+esc(item.detail)+'</div></div>'}).join('');set('checks',s.total_checks);set('average',s.average_ms===null?'--':s.average_ms+' ms');set('median',s.median_ms===null?'--':s.median_ms+' ms');set('p95',s.p95_ms===null?'--':s.p95_ms+' ms');set('success',s.successful);set('failed',s.failed);set('benchmarkStatus',st.running?'Monitoring active':'Monitoring stopped');set('relStatus',rel.monitoring_active?'ACTIVE':'STOPPED');set('relAge',rel.seconds_since_last_check===null?'No data':rel.seconds_since_last_check+' sec ago');set('relFailures',rel.consecutive_failed_cycles);set('relNote','Retry policy: '+rel.retry_policy.attempts+' attempts; stored checks: '+rel.stored_measurements+(rel.last_error?' · Last issue: '+rel.last_error:''));set('blockAverage',b.average_seconds===null?'--':b.average_seconds+' sec');set('blockMedian',b.median_seconds===null?'--':b.median_seconds+' sec');set('blockP95',b.p95_seconds===null?'--':b.p95_seconds+' sec');set('delayedBlocks',b.delayed_blocks);set('blockSamples',b.samples);set('latestHeight',f.latest_height??'--');set('finalizedHeight',f.finalized_height??'--');set('lagBlocks',f.lag_blocks??'--');set('lagSeconds',f.lag_seconds===null||f.lag_seconds===undefined?'--':f.lag_seconds+' sec');set('finalitySamples',f.samples??0);set('maxLag',f.max_lag_seconds===null||f.max_lag_seconds===undefined?'--':f.max_lag_seconds+' sec');drawChart('latencyChart',hist.latency_history.map(x=>x.latency_ms),500,'ms');drawChart('blockChart',i.block_history.map(x=>x.interval_seconds),20);drawChart('finalityChart',i.finality_history.map(x=>x.lag_seconds).filter(x=>x!==null),40);set('latencyCompare',hist.latency_comparison.current_average===null?'--':hist.latency_comparison.current_average+' ms');set('latencyCompareNote',hist.latency_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.latency_comparison.change_percent>0?'+':'')+hist.latency_comparison.change_percent+'% · '+hist.latency_comparison.current_samples+' samples');set('blockCompare',hist.block_interval_comparison.current_average===null?'--':hist.block_interval_comparison.current_average+' sec');set('blockCompareNote',hist.block_interval_comparison.change_percent===null?'Previous-hour comparison unavailable':'vs previous hour: '+(hist.block_interval_comparison.change_percent>0?'+':'')+hist.block_interval_comparison.change_percent+'% · '+hist.block_interval_comparison.current_samples+' samples');document.getElementById('anomalies').innerHTML=i.anomalies.length?i.anomalies.slice(0,12).map(x=>`<div style="padding:9px 0;border-bottom:1px solid #e3e5e8"><strong>${esc(x.severity.toUpperCase())} · ${esc(x.type)}</strong><br>${esc(x.message)}<br><span>${esc(x.timestamp)}</span></div>`).join(''):'No rule-based anomalies in the retained history.';set('report',JSON.stringify(r,null,2));set('integrity',JSON.stringify(d,null,2));document.getElementById('endpoints').innerHTML=eps.map(e=>`<div class="endpoint"><div><strong>${esc(e.name)}</strong><small>${esc(e.url)}</small><small class="${e.online===1?'good':e.online===0?'bad':''}">${e.online===1?'ONLINE':e.online===0?'OFFLINE':'NOT TESTED'} · ${e.latency===null?'--':e.latency+' ms'} · Block ${e.block??'--'}</small></div><button class="secondary" onclick="removeEndpoint(${e.id})">Remove</button></div>`).join('')}catch(e){set('connection','API ERROR')}}
