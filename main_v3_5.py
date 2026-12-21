@@ -1782,7 +1782,7 @@ html[data-theme="dark"] .anomaly-message{color:#c0cdc4}
 .endpoint-add-button{height:43px;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;white-space:nowrap;font-size:12px;font-weight:750;letter-spacing:.1px;border-radius:8px}
 .endpoint-add-button svg,.endpoint-remove svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .endpoint-list{display:flex;flex-direction:column;gap:9px;padding-top:13px}
-.endpoint{display:grid;grid-template-columns:minmax(220px,1.2fr) minmax(260px,1.35fr) auto;align-items:center;gap:20px;margin:0;padding:15px 15px;background:#f8f8f4;border:1px solid #dce0d9;border-radius:10px;transition:border-color .15s ease,background-color .15s ease}
+.endpoint{display:grid;grid-template-columns:minmax(260px,1fr) minmax(340px,auto) 92px;align-items:center;gap:22px;margin:0;padding:15px 18px;background:#f8f8f4;border:1px solid #dce0d9;border-radius:9px;transition:border-color .15s ease,background-color .15s ease}
 .endpoint:hover{border-color:#b9c8bb;background:#fbfbf8}
 .endpoint-identity{display:flex;align-items:center;gap:12px;min-width:0}
 .endpoint-icon{display:grid;place-items:center;width:39px;height:39px;flex:0 0 39px;border:1px solid #d7e0d8;border-radius:9px;background:#edf2ed;color:#436b4e}
@@ -1793,16 +1793,16 @@ html[data-theme="dark"] .anomaly-message{color:#c0cdc4}
 .endpoint-protocol{font-size:9px;font-weight:800;letter-spacing:.7px;color:#627265;background:#e9eee9;border:1px solid #d6dfd7;border-radius:4px;padding:3px 6px}
 .endpoint-address{display:flex;align-items:center;gap:6px;min-width:0;margin-top:6px;font-size:11.5px;line-height:1.4;font-weight:550;color:#717b72;overflow-wrap:anywhere}
 .endpoint-address svg{width:13px;height:13px;flex:0 0 13px;fill:none;stroke:currentColor;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
-.endpoint-metrics{display:flex;align-items:center;justify-content:flex-end;gap:18px;min-width:0}
-.endpoint-status{display:inline-flex;align-items:center;gap:7px;padding:7px 9px;border:1px solid #d7e2d8;border-radius:6px;background:#edf4ee;color:#326b47;font-size:10px;font-weight:850;letter-spacing:.7px;white-space:nowrap}
+.endpoint-metrics{display:grid;grid-template-columns:104px 82px 126px;align-items:center;justify-content:end;gap:18px;min-width:0}
+.endpoint-status{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-width:96px;min-height:33px;padding:6px 9px;border:1px solid #d7e2d8;border-radius:6px;background:#edf4ee;color:#326b47;font-size:10px;font-weight:800;letter-spacing:.55px;white-space:nowrap}
 .endpoint-status-dot{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px rgba(50,107,71,.12)}
 .endpoint-status.offline{background:#f7ecea;border-color:#ebd4d0;color:#a34238}
 .endpoint-status.pending{background:#f0efe9;border-color:#deddd4;color:#77786e}
-.endpoint-metric{display:flex;flex-direction:column;gap:5px;min-width:max-content}
-.endpoint-metric>span{font-size:9px;font-weight:850;letter-spacing:.9px;color:#838b83}
-.endpoint-metric>strong{font-size:13px;font-weight:800;letter-spacing:-.15px;line-height:1.1;font-variant-numeric:tabular-nums;color:#303832}
-.endpoint-metric>strong small{font-size:10px;font-weight:700;color:#778278}
-.endpoint-remove{height:36px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;font-size:11px;font-weight:700;border-radius:7px}
+.endpoint-metric{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:0}
+.endpoint-metric>span{font-size:10px;font-weight:750;letter-spacing:.7px;color:#788078;white-space:nowrap}
+.endpoint-metric>strong{display:flex;align-items:baseline;gap:3px;font-size:14px;font-weight:750;letter-spacing:-.2px;line-height:1.15;font-variant-numeric:tabular-nums;color:#303832;white-space:nowrap}
+.endpoint-metric>strong small{font-size:11px;font-weight:600;color:#778278}
+.endpoint-remove{width:92px;height:35px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 9px;font-size:11px;font-weight:650;border-radius:7px}
 html[data-theme="dark"] .endpoint-form{border-color:var(--line)}
 html[data-theme="dark"] .endpoint-form-title{color:#e7eee8}
 html[data-theme="dark"] .endpoint-field>span{color:#bdc9c0}
@@ -1822,9 +1822,9 @@ html[data-theme="dark"] .endpoint-status.pending{background:#30352f;border-color
 html[data-theme="dark"] .endpoint-metric>span{color:#aab8ad}
 html[data-theme="dark"] .endpoint-metric>strong{color:#edf4ee}
 html[data-theme="dark"] .endpoint-metric>strong small{color:#b0beb4}
-@media(max-width:900px){
-  .endpoint{grid-template-columns:minmax(0,1fr) auto;gap:14px}
-  .endpoint-metrics{grid-column:1;grid-row:2;justify-content:flex-start;flex-wrap:wrap;gap:14px 20px}
+@media(max-width:1000px){
+  .endpoint{grid-template-columns:minmax(0,1fr) auto;gap:14px 18px}
+  .endpoint-metrics{grid-column:1;grid-row:2;grid-template-columns:104px 82px 126px;justify-content:start;gap:16px}
   .endpoint-remove{grid-column:2;grid-row:1/3;align-self:center}
 }
 @media(max-width:620px){
@@ -1833,11 +1833,16 @@ html[data-theme="dark"] .endpoint-metric>strong small{color:#b0beb4}
   .endpoint-form{grid-template-columns:1fr;gap:10px}
   .endpoint-add-button{width:100%}
   .endpoint{grid-template-columns:minmax(0,1fr) auto;padding:12px;gap:12px}
-  .endpoint-metrics{gap:10px 15px}
-  .endpoint-status{font-size:9px;padding:6px 7px}
-  .endpoint-metric>span{font-size:8.5px}
+  .endpoint-metrics{grid-column:1/-1;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;justify-content:stretch}
+  .endpoint-status{min-width:0;width:max-content;max-width:100%;font-size:9px;padding:6px 7px}
+  .endpoint-metric>span{font-size:9px;letter-spacing:.4px}
   .endpoint-metric>strong{font-size:12px}
-  .endpoint-remove{font-size:10px;padding:0 8px}
+  .endpoint-remove{grid-column:2;grid-row:1;width:auto;min-width:84px;font-size:10px;padding:0 8px}
+}
+@media(max-width:380px){
+  .endpoint{grid-template-columns:minmax(0,1fr);gap:10px}
+  .endpoint-remove{grid-column:1;grid-row:3;justify-self:start}
+  .endpoint-metrics{grid-column:1;grid-row:2}
 }
 
 
@@ -1939,6 +1944,36 @@ html[data-theme="dark"] *{scrollbar-color:#666666 #1a1a1a}
 html[data-theme="dark"] *::-webkit-scrollbar-track{background:#1a1a1a}
 html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:#666666;border-color:#1a1a1a}
 html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#858585}
+
+
+/* Monitoring reliability: align the three readings like a quiet operational scorecard. */
+.reliability-card{padding:18px 20px 13px}
+.reliability-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0}
+.reliability-metric{min-width:0;padding:2px 22px 14px}
+.reliability-metric:first-child{padding-left:0}
+.reliability-metric+.reliability-metric{border-left:1px solid var(--line)}
+.reliability-metric .label{font-size:10.5px;letter-spacing:.85px;line-height:1.4}
+.reliability-value{margin-top:11px!important;font-size:28px;line-height:1.15;letter-spacing:-.65px;font-weight:750;font-variant-numeric:tabular-nums}
+#relStatus{color:var(--good)}
+#relFailures{color:var(--ink)}
+.reliability-footnote{border-top:1px solid var(--line);margin:0!important;padding-top:10px;font-size:12px;line-height:1.5}
+html[data-theme="dark"] .reliability-metric+.reliability-metric{border-color:#414141}
+html[data-theme="dark"] .reliability-footnote{border-color:#414141}
+html[data-theme="dark"] #relStatus{color:#c3d4c6}
+@media(max-width:680px){
+ .reliability-card{padding:15px}
+ .reliability-metric{padding:2px 12px 12px}
+ .reliability-value{font-size:24px}
+ .reliability-metric .label{font-size:9.5px}
+ .reliability-footnote{font-size:11.5px}
+}
+@media(max-width:480px){
+ .reliability-grid{grid-template-columns:1fr;gap:0}
+ .reliability-metric,.reliability-metric:first-child{padding:11px 0}
+ .reliability-metric+.reliability-metric{border-left:0;border-top:1px solid var(--line)}
+ .reliability-value{margin-top:7px!important;font-size:23px}
+ .reliability-footnote{margin-top:2px!important}
+}
 
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup">
@@ -2059,7 +2094,24 @@ html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#858585}
   </form>
   <div class="endpoint-list" id="endpoints"></div>
 </div>
-<div class="section">MONITORING RELIABILITY</div><div class="card"><div class="grid"><div><div class="label">MONITORING STATUS</div><div class="value" id="relStatus">--</div></div><div><div class="label">LAST PERSISTED CHECK</div><div class="value" id="relAge">--</div></div><div><div class="label">CONSECUTIVE FAILED CYCLES</div><div class="value" id="relFailures">--</div></div></div><div class="note" id="relNote" style="margin-top:12px">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div></div>
+<div class="section">MONITORING RELIABILITY</div>
+<div class="card reliability-card">
+  <div class="reliability-grid">
+    <div class="reliability-metric">
+      <div class="label">MONITORING STATUS</div>
+      <div class="value reliability-value" id="relStatus">--</div>
+    </div>
+    <div class="reliability-metric">
+      <div class="label">LAST PERSISTED CHECK</div>
+      <div class="value reliability-value" id="relAge">--</div>
+    </div>
+    <div class="reliability-metric">
+      <div class="label">CONSECUTIVE FAILED CYCLES</div>
+      <div class="value reliability-value" id="relFailures">--</div>
+    </div>
+  </div>
+  <div class="reliability-footnote note" id="relNote">Retry policy: up to 3 attempts with bounded backoff. A failed RPC check is still recorded.</div>
+</div>
 <section class="methodology-panel" aria-labelledby="methodologyTitle">
   <div class="methodology-heading">
     <div>
