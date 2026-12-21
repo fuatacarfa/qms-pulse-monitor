@@ -1976,6 +1976,110 @@ html[data-theme="dark"] #relStatus{color:#c3d4c6}
 }
 
 
+
+/* Softer charcoal theme: lifted graphite surfaces, warm grey text and muted sage accents. */
+html[data-theme="dark"]{
+  --bg:#1b1e1b;
+  --surface:#252925;
+  --ink:#e0e5df;
+  --muted:#b2bbb2;
+  --line:#444c44;
+  --soft:#303730;
+  --good:#a6c9ad;
+  --bad:#e2a39a;
+  --surface-raised:#303730;
+  --surface-soft:#323932;
+  --surface-inset:#202520;
+  --chart-grid:#505950;
+  --chart-axis:#c4cdc3;
+  --chart-series:#a5d4ae;
+  color-scheme:dark;
+}
+html[data-theme="dark"] body{background:#1b1e1b;color:#e0e5df}
+html[data-theme="dark"] .card,
+html[data-theme="dark"] .methodology-panel{background:#252925;border-color:#444c44}
+html[data-theme="dark"] .section{color:#c1c9c1}
+html[data-theme="dark"] .environment-chip,
+html[data-theme="dark"] .status-pill{background:#2a302a;color:#d8ded7;border-color:#4a514a}
+html[data-theme="dark"] button.secondary,
+html[data-theme="dark"] .export,
+html[data-theme="dark"] .theme-toggle,
+html[data-theme="dark"] .endpoint-remove{background:#303730;color:#e0e5df;border-color:#515a51}
+html[data-theme="dark"] button.secondary:hover,
+html[data-theme="dark"] .export:hover,
+html[data-theme="dark"] .theme-toggle:hover,
+html[data-theme="dark"] .endpoint-remove:hover{background:#3a423a;border-color:#626c62}
+html[data-theme="dark"] button:not(.secondary):not(.danger){background:#a9c2ad;color:#222a23;border-color:#a9c2ad}
+html[data-theme="dark"] button:not(.secondary):not(.danger):hover{background:#b9cfbc;border-color:#b9cfbc}
+html[data-theme="dark"] input{background:#2b312b;color:#e0e5df;border-color:#4a534a}
+html[data-theme="dark"] input::placeholder{color:#a5afa5}
+html[data-theme="dark"] input:focus{border-color:#91b899;box-shadow:0 0 0 3px rgba(145,184,153,.13)}
+html[data-theme="dark"] .brand-mark{background:#303830;color:#e0e5df;box-shadow:0 5px 16px rgba(0,0,0,.18)}
+html[data-theme="dark"] .brand-title .brand-qms{color:#e3e8e2}
+html[data-theme="dark"] .brand-title .brand-pulse{color:#a5d4ae}
+html[data-theme="dark"] .brand-title-dot{background:#a5d4ae;box-shadow:0 0 0 3px rgba(165,212,174,.16)}
+html[data-theme="dark"] .health-score-block{background:#202620;color:#e4e9e3}
+html[data-theme="dark"] .health-trend-block{background:#292e29;border-color:#4a524a}
+html[data-theme="dark"] .health-stat,
+html[data-theme="dark"] .health-component{background:#303630;border-color:#4a524a}
+html[data-theme="dark"] .health-component-meter{background:#4a524a}
+html[data-theme="dark"] .health-component-meter span{background:#a5d4ae}
+html[data-theme="dark"] .health-status-badge{background:#303730;color:#dce3dc;border-color:#525b52}
+html[data-theme="dark"] .health-status-badge.excellent{background:#303a32;color:#c8dfcc;border-color:#5c705f}
+html[data-theme="dark"] .health-status-badge.healthy{background:#39352b;color:#e2d2a3;border-color:#6b6042}
+html[data-theme="dark"] .health-status-badge.degraded{background:#3b2a27;color:#e6b0a7;border-color:#76504a}
+html[data-theme="dark"] .chart-threshold{background:#303830;color:#dce4dc;border-color:#505950}
+html[data-theme="dark"] .methodology-panel{background:#252a25;border-color:#454d45}
+html[data-theme="dark"] .methodology-chip,
+html[data-theme="dark"] .methodology-item{background:#303630;border-color:#4a534a;color:#dce3dc}
+html[data-theme="dark"] .methodology-index{background:#424b42;color:#e1e8e0}
+html[data-theme="dark"] .methodology-item code,
+html[data-theme="dark"] .methodology-footnote code{background:#3a423a;border-color:#555f55;color:#e0e6df}
+html[data-theme="dark"] .methodology-footnote a,
+html[data-theme="dark"] .site-footer a{color:#b5d6bc}
+html[data-theme="dark"] .site-footer-inner{border-color:#444c44}
+html[data-theme="dark"] .footer-credit a{color:#e0e5df}
+html[data-theme="dark"] .endpoint-manager{background:#252925;border-color:#444c44}
+html[data-theme="dark"] .endpoint-form{border-color:#444c44}
+html[data-theme="dark"] .endpoint-form input{background:#2b312b;color:#e0e5df;border-color:#4a534a}
+html[data-theme="dark"] .endpoint-form input:focus{border-color:#91b899;box-shadow:0 0 0 3px rgba(145,184,153,.13)}
+html[data-theme="dark"] .endpoint-capacity{background:#303730;border-color:#515a51;color:#cbd4cb}
+html[data-theme="dark"] .endpoint{background:#292f29;border-color:#454e45}
+html[data-theme="dark"] .endpoint:hover{background:#303730;border-color:#596659}
+html[data-theme="dark"] .endpoint-icon{background:#343d34;border-color:#536453;color:#b9d5bd}
+html[data-theme="dark"] .endpoint-name{color:#e0e5df}
+html[data-theme="dark"] .endpoint-protocol{background:#363f36;border-color:#535f53;color:#d1ded2}
+html[data-theme="dark"] .endpoint-address{color:#b9c3b9}
+html[data-theme="dark"] .endpoint-status{background:#334035;border-color:#526653;color:#bdd7c1}
+html[data-theme="dark"] .endpoint-status.offline{background:#3b2a27;border-color:#76504a;color:#e6b0a7}
+html[data-theme="dark"] .endpoint-status.pending{background:#343934;border-color:#565e56;color:#ccd3cc}
+html[data-theme="dark"] .endpoint-metric>span{color:#b6c0b6}
+html[data-theme="dark"] .endpoint-metric>strong{color:#e0e5df}
+html[data-theme="dark"] .endpoint-metric>strong small{color:#b9c3b9}
+html[data-theme="dark"] .event-row{border-color:#444c44}
+html[data-theme="dark"] .event-row-title{color:#e0e5df}
+html[data-theme="dark"] .event-category{background:#343b34;border-color:#515b51;color:#d4ddd4}
+html[data-theme="dark"] .event-row-status{background:#39362d;color:#e0d2ac}
+html[data-theme="dark"] .event-row.severity-error .event-row-status{background:#3b2a27;color:#e6b0a7}
+html[data-theme="dark"] .event-row.severity-resolved .event-row-status{background:#303b32;color:#c6ddca}
+html[data-theme="dark"] .compact-summary-count{background:#303730;border-color:#515a51;color:#d5ddd5}
+html[data-theme="dark"] .compact-summary-count.warning{background:#39352b;border-color:#6b6042;color:#e2d2a3}
+html[data-theme="dark"] .compact-summary-count.error{background:#3b2a27;border-color:#76504a;color:#e6b0a7}
+html[data-theme="dark"] .compact-summary-count.success{background:#303b32;border-color:#526653;color:#c6ddca}
+html[data-theme="dark"] .anomaly-details[open] #anomalies{background:#252925;border-color:#505950;color:#e0e5df}
+html[data-theme="dark"] .compact-details #integrity,
+html[data-theme="dark"] .compact-details #report{background:#202520;border-color:#4a524a;color:#d9e0d9}
+html[data-theme="dark"] .auth-dialog{background:#252925;border-color:#4a524a;color:#e0e5df}
+html[data-theme="dark"] .auth-dialog input{background:#303730;color:#e0e5df}
+html[data-theme="dark"] *{scrollbar-color:#737e73 #232823}
+html[data-theme="dark"] *::-webkit-scrollbar-track{background:#232823}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb{background:#737e73;border-color:#232823}
+html[data-theme="dark"] *::-webkit-scrollbar-thumb:hover{background:#899589}
+html[data-theme="dark"] .reliability-metric+.reliability-metric,
+html[data-theme="dark"] .reliability-footnote{border-color:#444c44}
+html[data-theme="dark"] #relStatus{color:#b9d2bd}
+html[data-theme="dark"] .health-chart-axis{color:#c4cdc3}
+
 /* Final dark graph tuning: clearer mint signal, readable neutral grid. */
 html[data-theme="dark"] .health-trend-block{background:#202020;border-color:#494949}
 html[data-theme="dark"] .health-chart-axis{color:#d4d4d4}
