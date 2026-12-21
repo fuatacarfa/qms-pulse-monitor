@@ -1043,6 +1043,8 @@ def dashboard():
 <html lang="en">
 <head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%23292a27'/%3E%3Cpath d='M8 34h12l7-16 10 29 8-17h11' fill='none' stroke='%23b6cfbd' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='56' cy='30' r='3' fill='%239fc2b5'/%3E%3C/svg%3E">
+<meta name="theme-color" content="#292a27">
 <title>QMS Pulse</title>
 <style>
 :root{--bg:#e8e8e3;--surface:#f3f2ed;--ink:#292a27;--muted:#73736d;--line:#d8d8d0;--soft:#e3e3dc;--good:#28734f;--bad:#a83227}
