@@ -1859,9 +1859,9 @@ html[data-theme="dark"]{
   --surface-raised:#282828;
   --surface-soft:#292929;
   --surface-inset:#151515;
-  --chart-grid:#444444;
-  --chart-axis:#d0d0d0;
-  --chart-series:#d0d0d0;
+  --chart-grid:#505050;
+  --chart-axis:#d4d4d4;
+  --chart-series:#a9d7b5;
   color-scheme:dark;
 }
 html[data-theme="dark"] body{background:#141414;color:#eeeeee}
@@ -1885,8 +1885,8 @@ html[data-theme="dark"] input::placeholder{color:#a0a0a0}
 html[data-theme="dark"] input:focus{border-color:#9a9a9a;box-shadow:0 0 0 3px rgba(220,220,220,.10)}
 html[data-theme="dark"] .brand-mark{background:#292929;color:#efefef;box-shadow:0 5px 16px rgba(0,0,0,.28)}
 html[data-theme="dark"] .brand-title .brand-qms{color:#f0f0f0}
-html[data-theme="dark"] .brand-title .brand-pulse{color:#c9c9c9}
-html[data-theme="dark"] .brand-title-dot{background:#c8c8c8;box-shadow:0 0 0 3px rgba(210,210,210,.12)}
+html[data-theme="dark"] .brand-title .brand-pulse{color:#a6d2ae}
+html[data-theme="dark"] .brand-title-dot{background:#a6d2ae;box-shadow:0 0 0 3px rgba(166,210,174,.18)}
 html[data-theme="dark"] .health-score-block{background:#111111;color:#f0f0f0}
 html[data-theme="dark"] .health-trend-block{background:#222222;border-color:#414141}
 html[data-theme="dark"] .health-stat,
@@ -1974,6 +1974,12 @@ html[data-theme="dark"] #relStatus{color:#c3d4c6}
  .reliability-value{margin-top:7px!important;font-size:23px}
  .reliability-footnote{margin-top:2px!important}
 }
+
+
+/* Final dark graph tuning: clearer mint signal, readable neutral grid. */
+html[data-theme="dark"] .health-trend-block{background:#202020;border-color:#494949}
+html[data-theme="dark"] .health-chart-axis{color:#d4d4d4}
+html[data-theme="dark"] .health-trend-title{color:#f0f0f0}
 
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup">
@@ -2325,7 +2331,7 @@ function drawHealthHistory(rows){
     const y=top+((100-v)/100)*plotH;
     return '<line x1="'+left+'" y1="'+y+'" x2="'+(w-right)+'" y2="'+y+'" stroke="'+gridColor+'" stroke-dasharray="4 7"/><text x="8" y="'+(y+5)+'" fill="'+axisColor+'" font-size="13">'+v+'</text>';
   }).join('');
-  svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+seriesColor+'" stop-opacity=".28"/><stop offset="100%" stop-color="'+seriesColor+'" stop-opacity=".045"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="'+seriesColor+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="7" fill="'+seriesColor+'" stroke="'+markerColor+'" stroke-width="4"/>';
+  svg.innerHTML='<defs><linearGradient id="healthAreaFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="'+seriesColor+'" stop-opacity=".36"/><stop offset="100%" stop-color="'+seriesColor+'" stop-opacity=".085"/></linearGradient></defs>'+grid+'<path d="'+area+'" fill="url(#healthAreaFill)"/><polyline points="'+points+'" fill="none" stroke="'+seriesColor+'" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+coords[coords.length-1].x+'" cy="'+coords[coords.length-1].y+'" r="7" fill="'+seriesColor+'" stroke="'+markerColor+'" stroke-width="4"/>';
   const formatTime=value=>{if(!value)return '--';const d=new Date(value);return Number.isNaN(d.getTime())?'--':d.toLocaleString('en-GB',{day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'UTC'})+' UTC';};
   document.getElementById('healthFirstAt').textContent=formatTime(samples[0].recorded_at);
   document.getElementById('healthLastAt').textContent=formatTime(samples[samples.length-1].recorded_at);
