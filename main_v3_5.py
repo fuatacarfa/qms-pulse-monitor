@@ -2627,6 +2627,49 @@ html[data-theme="dark"] .rpc-stats-note{
   color:#c2c0ba;
 }
 
+
+/* Stronger hierarchy for operational section headings and metric labels. */
+.section{
+  display:flex;
+  align-items:center;
+  min-height:17px;
+  margin:28px 0 11px;
+  padding-left:10px;
+  border-left:3px solid #849b88;
+  color:#414840;
+  font-size:12px;
+  font-weight:850;
+  letter-spacing:1.25px;
+  line-height:1.35;
+}
+.card.metric .label{
+  color:#525a52;
+  font-size:12px;
+  font-weight:800;
+  letter-spacing:1px;
+  line-height:1.4;
+}
+.card.metric .value{margin-top:15px}
+.card.metric .sub{
+  color:#60685f;
+  font-size:12px;
+  line-height:1.5;
+}
+html[data-theme="dark"] .section{
+  color:#d0d3cc;
+  border-left-color:#8f9c90;
+}
+html[data-theme="dark"] .card.metric .label{
+  color:#d0d3cc;
+}
+html[data-theme="dark"] .card.metric .sub{
+  color:#b9beb6;
+}
+@media(max-width:650px){
+  .section{font-size:11.5px;letter-spacing:1.05px;margin:24px 0 10px;padding-left:9px}
+  .card.metric .label{font-size:11.5px}
+}
+
 </style></head><body><main>
 <header class="masthead"><div class="brand-lockup">
   <div class="brand-mark" aria-hidden="true">
