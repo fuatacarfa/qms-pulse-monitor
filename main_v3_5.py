@@ -33,6 +33,10 @@ auth_lock = threading.Lock()
 AUTH_MAX_FAILURES = 5
 AUTH_LOCK_SECONDS = 300
 AUTH_MAX_TRACKED_IPS = 4096
+EVENTS_CACHE_TTL_SECONDS = 15
+events_cache_lock = threading.Lock()
+events_cache_payload = None
+events_cache_at = 0.0
 MAX_MONITORED_ENDPOINTS = 10
 MAX_EXPORT_RECORDS_PER_TABLE = 10000
 
@@ -800,6 +804,11 @@ def intelligence():
 @app.get("/api/events")
 def network_events():
     """Build a recent event timeline from persisted observations; no synthetic samples are created."""
+    global events_cache_payload, events_cache_at
+    cache_now = time.monotonic()
+    with events_cache_lock:
+        if events_cache_payload is not None and cache_now - events_cache_at < EVENTS_CACHE_TTL_SECONDS:
+            return events_cache_payload
     now = datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=24)
 
@@ -982,7 +991,7 @@ def network_events():
     events.sort(key=lambda item: parse_event_time(item["timestamp"]), reverse=True)
     events = events[:100]
     active_count = sum(1 for item in events if item["status"] == "active")
-    return {
+    payload = {
         "generated_at": now.isoformat(),
         "window_hours": 24,
         "events": events,
@@ -990,6 +999,10 @@ def network_events():
         "active_incidents": active_count,
         "note": "Events are derived from persisted RPC, block and finality observations. The timeline does not fabricate samples; it shows threshold crossings and observed recoveries."
     }
+    with events_cache_lock:
+        events_cache_payload = payload
+        events_cache_at = time.monotonic()
+    return payload
 
 
 @app.get("/api/health-score")
