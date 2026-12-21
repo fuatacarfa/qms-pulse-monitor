@@ -32,6 +32,7 @@ auth_attempts = {}
 auth_lock = threading.Lock()
 AUTH_MAX_FAILURES = 5
 AUTH_LOCK_SECONDS = 300
+AUTH_MAX_TRACKED_IPS = 4096
 
 
 def utc_now():
@@ -72,8 +73,13 @@ def rpc_post(url, payload, timeout=10, attempts=3):
     last_exc = None
     for attempt in range(attempts):
         try:
-            response = requests.post(url, json=payload, timeout=timeout,
-                                     headers={"Content-Type": "application/json"})
+            response = requests.post(
+                url,
+                json=payload,
+                timeout=timeout,
+                headers={"Content-Type": "application/json"},
+                allow_redirects=False,
+            )
             response.raise_for_status()
             data = response.json()
             if "error" in data:
@@ -456,7 +462,18 @@ def require_admin(request: Request, credentials: HTTPBasicCredentials | None = D
     client_ip = request.client.host if request.client else "unknown"
     now = time.monotonic()
     with auth_lock:
-        state = auth_attempts.get(client_ip, {"failures": 0, "locked_until": 0})
+        state = auth_attempts.get(client_ip)
+        if state is None:
+            # Bound memory use if many distinct source IPs submit invalid credentials.
+            if len(auth_attempts) >= AUTH_MAX_TRACKED_IPS:
+                oldest_ip = min(
+                    auth_attempts,
+                    key=lambda tracked_ip: auth_attempts[tracked_ip].get("last_seen", 0),
+                )
+                auth_attempts.pop(oldest_ip, None)
+            state = {"failures": 0, "locked_until": 0, "last_seen": now}
+            auth_attempts[client_ip] = state
+        state["last_seen"] = now
         if state["locked_until"] > now:
             raise HTTPException(status_code=429, detail="Too many failed login attempts. Try again in 5 minutes.")
 
@@ -464,7 +481,8 @@ def require_admin(request: Request, credentials: HTTPBasicCredentials | None = D
     password_ok = secrets.compare_digest(credentials.password, expected_password)
     if not (username_ok and password_ok):
         with auth_lock:
-            state = auth_attempts.get(client_ip, {"failures": 0, "locked_until": 0})
+            state = auth_attempts[client_ip]
+            state["last_seen"] = now
             state["failures"] += 1
             if state["failures"] >= AUTH_MAX_FAILURES:
                 state["locked_until"] = now + AUTH_LOCK_SECONDS
